@@ -91,10 +91,10 @@ def make_rotated_surface_code_geometry(
 
     if memory_basis is MemoryBasis.X_MEMORY:
         obs_basis = LogicalBasis.X_LOGICAL
-        data_qubit_indices = tuple(row * distance for row in range(distance))
+        data_qubit_indices = tuple(range(distance))
     elif memory_basis is MemoryBasis.Z_MEMORY:
         obs_basis = LogicalBasis.Z_LOGICAL
-        data_qubit_indices = tuple(range(distance))
+        data_qubit_indices = tuple(row * distance for row in range(distance))
     else:
         obs_basis = LogicalBasis.UNKNOWN
         data_qubit_indices = ()
@@ -128,6 +128,7 @@ def make_rotated_surface_code_geometry(
             "stim_validated": False,
             "check_to_data_map_source": "clean_room_diagonal_offsets",
             "check_to_data_relations": "raw_offset_tuples",
+            "logical_support_source": "clean_room_stim_observable_orientation",
         },
     )
 
