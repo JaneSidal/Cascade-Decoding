@@ -1,3 +1,5 @@
-"""Data package skeleton."""
+"""Benchmark data schema exports."""
 
-__all__ = []
+from cascade_decoding.data.decode_batch import DecodeBatch, DecodeResult
+
+__all__ = ["DecodeBatch", "DecodeResult"]
