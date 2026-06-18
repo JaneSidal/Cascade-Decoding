@@ -188,22 +188,144 @@ detector_lattice_coords:
 Detector/check type metadata:
 
 ```text
-detector_type or check_type:
-    required metadata field before implementation
-    should encode X/Z or other detector/check class when available
+memory_basis, check_type, and detector_type:
+    required metadata fields before implementation
+    defined separately in the Detector Type And Check Type Source section
     must not be derived from coordinate parity alone in the stable contract
 ```
 
-Unresolved source:
+Source boundary:
 
 ```text
-authoritative detector type source remains open
+Cascade-Decoding geometry generation is the authoritative semantic type source
+for the initial generated rotated memory circuit family
+exact X/Z assignment rules remain open
 coordinate parity may be useful for debugging but is not a stable contract
 ```
 
 ---
 
-## 5. Embedded Hidden State Contract
+## 5. Detector Type And Check Type Source
+
+Stim coordinates are coordinate metadata, not semantic detector/check type
+metadata.
+
+Confirmed source boundaries:
+
+```text
+Stim is the source for detector index and detector coordinates.
+Stim is not confirmed as the source for X/Z detector type or stabilizer/check
+basis.
+Circuit.get_detector_coordinates() and DEM coordinates are useful for placement,
+not semantic type labels.
+Circuit text and DEM text may be useful for debugging/validation, but are not
+the stable source of detector_type or check_type.
+```
+
+For the initial canonical generated rotated memory circuit family,
+Cascade-Decoding geometry generation is the authoritative source for:
+
+```text
+memory_basis
+check_type
+detector_type
+boundary masks
+```
+
+Clarifications:
+
+```text
+Coordinate parity is not a stable contract.
+DEM graph inference is not the primary source.
+Ising/NVIDIA-style x_type/z_type mappings are external references, not
+authoritative for the clean-room core.
+```
+
+Metadata split:
+
+```text
+memory_basis:
+    scope: circuit-level
+    values:
+        X_MEMORY
+        Z_MEMORY
+        UNKNOWN
+    meaning:
+        whether the memory experiment is generated as rotated_memory_x or
+        rotated_memory_z
+
+check_type:
+    scope: spatial check/stabilizer geometry
+    candidate shape:
+        canonical: (Sx, Sy)
+        optional lifted: (R, Sx, Sy)
+    values:
+        INVALID = 0
+        X_CHECK = 1
+        Z_CHECK = 2
+        UNKNOWN = -1
+    meaning:
+        stabilizer/check basis associated with a spatial check site
+
+detector_type:
+    scope: detector-event site after mapping flat detector bits
+    candidate representations:
+        detector-index map: (num_dets,)
+        lattice map: (R, Sx, Sy)
+    values:
+        INVALID = 0
+        X_DETECTOR = 1
+        Z_DETECTOR = 2
+        UNKNOWN = -1
+    meaning:
+        semantic class of detector-event sites in the internal detector lattice
+```
+
+Required distinctions:
+
+```text
+check_type and detector_type are related but not interchangeable.
+memory_basis is not the same as detector/check type.
+final/boundary detector sites may remain UNKNOWN until the geometry generator
+rule is specified.
+```
+
+Boundary handling contract:
+
+```text
+spatial_boundary_mask:
+    shape: (R, Sx, Sy)
+    dtype: bool
+    meaning: detector sites on spatial/non-bulk boundaries
+
+temporal_boundary_mask:
+    shape: (R, Sx, Sy)
+    dtype: bool
+    meaning: detector sites on initial/final detector time layers or other
+    temporal boundaries
+
+boundary_mask:
+    optional convenience representation
+    shape: (R, Sx, Sy)
+    meaning: spatial_boundary_mask OR temporal_boundary_mask
+```
+
+Boundary role must not be folded into `detector_type` as a primary semantic
+class.
+
+Paper-faithful Cascade rationale:
+
+```text
+geometry-aware convolution needs type/boundary metadata to support anisotropy
+and boundary handling.
+check-to-data scatter needs check/data geometry, not only detector coordinates.
+logical-support pooling remains data-qubit based and is not defined by
+detector_type alone.
+```
+
+---
+
+## 6. Embedded Hidden State Contract
 
 The embedded hidden state is the first learned representation after detector
 lattice construction.
@@ -236,7 +358,7 @@ model-internal contract that a later implementation should satisfy.
 
 ---
 
-## 6. Geometry Metadata Contract
+## 7. Geometry Metadata Contract
 
 RFC-001 must eventually specify the geometry metadata required to construct and
 process the detector lattice.
@@ -244,8 +366,18 @@ process the detector lattice.
 Required before implementation:
 
 ```text
+memory_basis:
+    circuit-level memory experiment basis
+    values: X_MEMORY / Z_MEMORY / UNKNOWN
+
 check_coordinates:
     shape/meaning: mapping from check site id to lattice coordinate
+
+check_type:
+    canonical shape: (Sx, Sy)
+    optional lifted shape: (R, Sx, Sy)
+    dtype: int8 or enum-like
+    meaning: stabilizer/check basis associated with a spatial check site
 
 stim_detector_coords:
     shape/meaning: mapping detector index -> raw Stim coordinate tuple
@@ -254,21 +386,34 @@ detector_lattice_coords:
     shape/meaning: mapping detector index -> normalized lattice coordinate
     candidate coordinate: (r, ix, iy)
 
-detector_type or check_type:
+detector_type:
     candidate shape: detector-index mapping or (R, Sx, Sy)
     dtype: int8 or enum-like
-    meaning: X/Z or other detector/check class when available
-    note: must not be derived from coordinate parity alone in the stable contract
+    meaning: semantic class of detector-event sites in the internal detector
+    lattice
+    note: derived from Cascade-Decoding geometry generation, not coordinate
+    parity alone
 
 valid_site_mask:
     shape: (R, Sx, Sy)
     dtype: bool
     meaning: True where a detector coordinate exists in the structured lattice
 
+spatial_boundary_mask:
+    shape: (R, Sx, Sy)
+    dtype: bool
+    meaning: detector sites on spatial/non-bulk boundaries
+
+temporal_boundary_mask:
+    shape: (R, Sx, Sy)
+    dtype: bool
+    meaning: detector sites on initial/final detector time layers or other
+    temporal boundaries
+
 boundary_mask:
-    candidate shape: (R, Sx, Sy)
-    dtype: bool or int8
-    meaning: spatial or temporal boundary/non-bulk detector sites
+    optional convenience representation
+    shape: (R, Sx, Sy)
+    meaning: spatial_boundary_mask OR temporal_boundary_mask
 
 data_qubit_coordinates:
     mapping from data-qubit id to data-qubit lattice coordinate
@@ -305,11 +450,15 @@ missing lattice sites are filled with zero but must be masked
 The minimum implementation-blocking metadata are:
 
 ```text
+memory_basis
 check_coordinates
+check_type
 stim_detector_coords
 detector_lattice_coords
-detector_type or check_type
+detector_type
 valid_site_mask
+spatial_boundary_mask
+temporal_boundary_mask
 check_to_data_map
 data_qubit_coordinates
 logical_supports
@@ -320,7 +469,7 @@ interpreted as a controlled result.
 
 ---
 
-## 7. Geometry-Aware Surface Conv3D Contract
+## 8. Geometry-Aware Surface Conv3D Contract
 
 First implementation target:
 
@@ -353,7 +502,7 @@ activation and normalization choices
 
 ---
 
-## 8. Check-To-Data Scatter Contract
+## 9. Check-To-Data Scatter Contract
 
 The check-to-data scatter converts hidden states from check/syndrome coordinates
 to a data-qubit indexed representation.
@@ -396,7 +545,7 @@ No scatter implementation is approved by this RFC.
 
 ---
 
-## 9. Logical-Support Pooling Contract
+## 10. Logical-Support Pooling Contract
 
 Input:
 
@@ -434,7 +583,7 @@ later RFC explicitly changes it.
 
 ---
 
-## 10. Logical Observable Head And Label/Loss Contract
+## 11. Logical Observable Head And Label/Loss Contract
 
 Model output:
 
@@ -475,7 +624,7 @@ This RFC does not approve a training loop or loss implementation.
 
 ---
 
-## 11. Separation From RFC-002 Benchmark Interface
+## 12. Separation From RFC-002 Benchmark Interface
 
 RFC-002 owns the external decoder benchmark boundary:
 
@@ -497,7 +646,7 @@ RFC-001 internal tensors, then translate `logits` into RFC-002 `pred_obs`.
 
 ---
 
-## 12. Non-Goals
+## 13. Non-Goals
 
 This RFC does not approve:
 
@@ -526,13 +675,18 @@ future code families.
 
 ---
 
-## 13. Open Questions
+## 14. Open Questions
 
 ```text
 canonical handling of both rotated_memory_x and rotated_memory_z
-authoritative source for X/Z detector type
-whether check_type refers to detector basis, stabilizer basis, memory basis, or
-multiple fields
+exact geometry rule for assigning X_CHECK vs Z_CHECK
+exact rule for assigning X_DETECTOR vs Z_DETECTOR
+whether detector_type should be stored per detector index, per lattice site, or
+both
+whether final/boundary detector sites should remain UNKNOWN initially
+how to validate geometry generator output against Stim generated
+rotated_memory_x/z
+whether DEM graph structure should be used only for validation
 whether boundary time layers need separate metadata
 whether geometry should store both raw Stim coords and normalized lattice coords
 whether Sx = d + 1 and Sy = d + 1 hold for all intended Surface Code memory
@@ -550,18 +704,24 @@ experiments.
 
 ---
 
-## 14. Acceptance Criteria
+## 15. Acceptance Criteria
 
-RFC-001 Revision 2 is ready for next review when it clearly records:
+RFC-001 Revision 3 is ready for next review when it clearly records:
 
 ```text
 flat dets to detector_lattice mapping
 coordinate normalization rule
 R definition
 3D valid_site_mask
-boundary_mask candidate
+spatial_boundary_mask and temporal_boundary_mask
 raw and normalized coordinate metadata
-detector_type/check_type requirement and unresolved source
+Stim is not the authoritative semantic type source
+Cascade-Decoding geometry generator is the authoritative semantic type source
+for the initial circuit family
+memory_basis/check_type/detector_type split
+initial enum proposal
+boundary masks separated from detector_type
+RFC-002 remains unchanged
 implementation remains blocked
 ```
 
@@ -571,7 +731,7 @@ performance claims.
 
 ---
 
-## 15. Implementation Blocked Statement
+## 16. Implementation Blocked Statement
 
 Implementation remains blocked.
 
@@ -579,7 +739,8 @@ Before implementation, the project still needs approval for:
 
 ```text
 detector-coordinate mapping for the canonical initial circuit scope
-authoritative detector_type/check_type source
+geometry generator rule for assigning X_CHECK vs Z_CHECK
+geometry generator rule for assigning X_DETECTOR vs Z_DETECTOR
 geometry metadata generation
 mask representation
 check-to-data scatter behavior
