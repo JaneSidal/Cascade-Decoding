@@ -1,5 +1,6 @@
 """Geometry schema exports."""
 
+from cascade_decoding.geometry.surface_code import make_rotated_surface_code_geometry
 from cascade_decoding.geometry.types import (
     CheckParity,
     CheckType,
@@ -18,4 +19,5 @@ __all__ = [
     "LogicalSupport",
     "MemoryBasis",
     "SurfaceCodeGeometry",
+    "make_rotated_surface_code_geometry",
 ]
