@@ -418,8 +418,29 @@ boundary_mask:
 data_qubit_coordinates:
     mapping from data-qubit id to data-qubit lattice coordinate
 
+data_valid_mask:
+    shape: (num_data_qubits,)
+    dtype: bool
+    meaning: valid data qubit ids
+
+data_boundary_mask:
+    shape: (num_data_qubits,)
+    dtype: bool or int8
+    meaning: boundary/non-bulk data qubits
+
+data_grid_mask:
+    optional dense data-grid convenience representation
+
 check_to_data_map:
-    mapping from check lattice sites to adjacent data qubits
+    source: check site id or spatial check lattice coordinate
+    target: adjacent data_qubit_ids
+    degree: variable degree allowed
+    owner: Cascade-Decoding geometry generator
+
+check_to_data_relations:
+    optional relation/offset metadata
+    meaning: relative check-to-data direction/type for learned
+    relation-specific scatter
 
 logical_supports:
     per-observable support metadata
@@ -459,6 +480,8 @@ detector_type
 valid_site_mask
 spatial_boundary_mask
 temporal_boundary_mask
+data_valid_mask
+data_boundary_mask
 check_to_data_map
 data_qubit_coordinates
 logical_supports
@@ -502,50 +525,183 @@ activation and normalization choices
 
 ---
 
-## 9. Check-To-Data Scatter Contract
+## 9. Check-To-Data Scatter Mapping
 
 The check-to-data scatter converts hidden states from check/syndrome coordinates
 to a data-qubit indexed representation.
 
-Source:
+Coordinate spaces:
 
 ```text
-check/syndrome lattice hidden state
+detector/check lattice coordinate:
+    (r, ix, iy)
+    model-internal detector/check hidden lattice
+
+spatial check coordinate:
+    (ix, iy)
+    time-independent check/stabilizer site
+
+data-qubit coordinate:
+    data_qubit_id plus optional physical coordinate (qx, qy)
+
+logical support coordinate:
+    canonical: sparse data_qubit_indices
+    optional: data_qubit_coords
+    optional: dense data_grid_mask
 ```
 
-Target:
+The canonical scatter target is data-qubit index space, not detector/check
+lattice space.
+
+Authoritative source:
 
 ```text
-data-qubit indexed hidden representation
+Cascade-Decoding geometry generator is the authoritative source for
+check_to_data_map.
 ```
 
-Candidate target shape:
+Validation or extraction aids for the initial generated rotated memory circuit
+family:
 
 ```text
-logical: (B, R, num_data_qubits, H)
-or pooled over time if explicitly justified later
+Stim QUBIT_COORDS
+Stim CX connectivity
+Stim repeated check measurements through MR
+Stim final data-qubit measurements through M or MX
+Stim OBSERVABLE_INCLUDE references
 ```
 
-Required mapping:
+Non-authoritative sources:
 
 ```text
-check_to_data_map or equivalent geometry object
+DEM graph structure is not the primary source for clean check-to-data geometry.
+Ising/NVIDIA stabilizer-to-qubit mapping is an external reference, not
+authoritative for the clean-room core.
 ```
 
-Unresolved questions:
+Documentation-level schema:
 
 ```text
-whether time is retained through scatter
-whether scatter aggregates over adjacent checks before pooling
-how boundary checks contribute
-whether final convolution performs scatter directly or through an explicit mapping object
+check_to_data_map:
+    source:
+        check site id or spatial check lattice coordinate
+    target:
+        adjacent data_qubit_ids
+    degree:
+        variable degree allowed
+    required:
+        yes, before implementation
+    owner:
+        Cascade-Decoding geometry generator
+
+check_to_data_relations:
+    optional relation/offset metadata
+    meaning: relative check-to-data direction/type for learned
+    relation-specific scatter
 ```
+
+Hidden-state shapes:
+
+```text
+check_hidden:
+    logical shape: (B, R, Sx, Sy, H)
+    PyTorch shape: (B, H, R, Sx, Sy)
+
+data_hidden:
+    canonical first contract: (B, R, num_data_qubits, H)
+```
+
+Clarifications:
+
+```text
+data_hidden is an intermediate representation.
+time dimension R is retained through scatter.
+temporal aggregation is deferred to the readout/logical pooling stage.
+Do not collapse time before scatter in the first contract.
+```
+
+Scatter operation policy:
+
+```text
+The scatter operation collects hidden states from check sites adjacent to each
+data qubit.
+```
+
+Candidate aggregation methods:
+
+```text
+mean over adjacent checks
+sum over adjacent checks
+learned relation per relative offset
+learned check-to-data projection/final convolution
+```
+
+Rev4 decision:
+
+```text
+RFC-001 specifies required metadata and shapes.
+The exact aggregation rule remains deferred to implementation planning.
+```
+
+Boundary/data requirements:
+
+```text
+data_valid_mask:
+    shape: (num_data_qubits,)
+    dtype: bool
+    meaning: valid data qubit ids
+
+data_boundary_mask:
+    shape: (num_data_qubits,)
+    dtype: bool or int8
+    meaning: boundary/non-bulk data qubits
+
+check_to_data_map:
+    variable degree allowed
+```
+
+Optional metadata:
+
+```text
+relation/offset metadata
+data_qubit_coords
+data_grid_mask
+```
+
+Fixed-degree assumptions are not allowed in the stable contract.
 
 No scatter implementation is approved by this RFC.
 
 ---
 
-## 10. Logical-Support Pooling Contract
+## 10. Time Handling Through Scatter
+
+Retaining time through scatter is the safest initial contract.
+
+Required shapes:
+
+```text
+check_hidden:
+    (B, R, Sx, Sy, H)
+
+data_hidden:
+    (B, R, num_data_qubits, H)
+
+readout candidate:
+    data support pooling + temporal aggregation
+    -> (B, num_obs, H)
+```
+
+Clarifications:
+
+```text
+Aggregating time before scatter is not approved.
+Exact temporal aggregation method remains an open design question.
+```
+
+---
+
+## 11. Logical Support Metadata
 
 Input:
 
@@ -557,6 +713,20 @@ Logical supports:
 
 ```text
 one support per logical observable
+```
+
+Documentation-level schema:
+
+```text
+logical_supports:
+    num_obs
+    obs_id
+    obs_basis: X_LOGICAL / Z_LOGICAL / UNKNOWN
+    data_qubit_indices
+    optional data_qubit_coords
+    optional dense data_grid_mask
+    source: Cascade-Decoding geometry generator
+    optional validation source: Stim OBSERVABLE_INCLUDE
 ```
 
 Candidate output shape:
@@ -578,12 +748,40 @@ sparse data-qubit index list is canonical for the first RFC version
 dense masks are optional convenience
 ```
 
+Clarifications:
+
+```text
+Sparse data_qubit_indices are canonical for the first RFC version.
+Stim OBSERVABLE_INCLUDE gives measurement-record references, not a high-level
+logical support object.
+Cascade-Decoding geometry generator should define logical supports
+authoritatively.
+Stim observable references may be used for validation.
+```
+
 The coordinate space for logical supports is data-qubit indexed space unless a
 later RFC explicitly changes it.
 
+Surface-code logical observable discovery observations:
+
+```text
+For inspected generated circuits:
+    rotated_memory_x d=3:
+        observed logical support was recoverable from final MX records and
+        corresponded to a column-like data support
+    rotated_memory_z d=3:
+        observed logical support was recoverable from final M records and
+        corresponded to a row-like data support
+    d=5:
+        followed analogous support length 5
+```
+
+These are discovery observations for initial generated circuits, not yet a
+universal contract.
+
 ---
 
-## 11. Logical Observable Head And Label/Loss Contract
+## 12. Logical Observable Head And Label/Loss Contract
 
 Model output:
 
@@ -624,7 +822,7 @@ This RFC does not approve a training loop or loss implementation.
 
 ---
 
-## 12. Separation From RFC-002 Benchmark Interface
+## 13. Separation From RFC-002 Benchmark Interface
 
 RFC-002 owns the external decoder benchmark boundary:
 
@@ -644,9 +842,20 @@ lattice layout.
 A future `CascadeFaithfulAdapter` may translate RFC-002 `DecodeBatch` fields into
 RFC-001 internal tensors, then translate `logits` into RFC-002 `pred_obs`.
 
+Check-to-data scatter and logical-support pooling are Cascade model-internal.
+RFC-002 remains unchanged:
+
+```text
+DecodeBatch remains flat.
+DecodeResult remains pred_obs with optional logits.
+PyMatchingAdapter does not require scatter metadata.
+CascadeFaithfulAdapter owns conversion from DecodeBatch to model-internal
+geometry.
+```
+
 ---
 
-## 13. Non-Goals
+## 14. Non-Goals
 
 This RFC does not approve:
 
@@ -675,7 +884,7 @@ future code families.
 
 ---
 
-## 14. Open Questions
+## 15. Open Questions
 
 ```text
 canonical handling of both rotated_memory_x and rotated_memory_z
@@ -692,8 +901,17 @@ whether geometry should store both raw Stim coords and normalized lattice coords
 whether Sx = d + 1 and Sy = d + 1 hold for all intended Surface Code memory
 variants
 how future non-rotated or BB/qLDPC geometries map to the abstraction
+exact geometry generator rule for check-to-data adjacency
+whether check hidden states are indexed by detector sites, check sites, or both
+exact scatter aggregation rule
+whether learned relation-specific scatter is required
+whether data qubits need a dense grid representation later
+compact relation/offset metadata representation
+validation protocol against Stim CX connectivity
+whether Stim OBSERVABLE_INCLUDE should be validation-only or optional extraction
+path
+temporal aggregation method after scatter
 dense versus sparse mask policy
-time handling in check-to-data scatter
 boundary handling
 geometry serialization format
 ```
@@ -704,9 +922,9 @@ experiments.
 
 ---
 
-## 15. Acceptance Criteria
+## 16. Acceptance Criteria
 
-RFC-001 Revision 3 is ready for next review when it clearly records:
+RFC-001 Revision 4 is ready for next review when it clearly records:
 
 ```text
 flat dets to detector_lattice mapping
@@ -721,6 +939,13 @@ for the initial circuit family
 memory_basis/check_type/detector_type split
 initial enum proposal
 boundary masks separated from detector_type
+check_to_data_map source and ownership
+coordinate spaces
+check_hidden and data_hidden shapes
+time-retained scatter contract
+boundary/data masks
+logical_supports schema
+scatter aggregation deferred
 RFC-002 remains unchanged
 implementation remains blocked
 ```
@@ -731,7 +956,7 @@ performance claims.
 
 ---
 
-## 16. Implementation Blocked Statement
+## 17. Implementation Blocked Statement
 
 Implementation remains blocked.
 
@@ -741,10 +966,12 @@ Before implementation, the project still needs approval for:
 detector-coordinate mapping for the canonical initial circuit scope
 geometry generator rule for assigning X_CHECK vs Z_CHECK
 geometry generator rule for assigning X_DETECTOR vs Z_DETECTOR
-geometry metadata generation
-mask representation
-check-to-data scatter behavior
-logical-support pooling representation
+geometry generator rules
+check_to_data_map generation
+logical_support generation
+scatter aggregation rule approval or explicit deferral in an implementation plan
+temporal aggregation policy
+validation against Stim-generated circuits
 adapter interaction with RFC-002 DecodeBatch and DecodeResult
 ```
 
