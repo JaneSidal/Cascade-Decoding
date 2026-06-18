@@ -73,15 +73,14 @@ RFC-002 `DecodeBatch` and `DecodeResult` semantics.
 `detector_lattice` is a documentation-level model-internal representation. It is
 not the benchmark API and does not authorize implementation.
 
-Candidate contract:
+Contract:
 
 ```text
 detector_lattice:
-    candidate logical shape: (B, R, Sx, Sy)
-    candidate PyTorch input shape before embedding: (B, 1, R, Sx, Sy)
-    surface-code candidate: Sx = d + 1, Sy = d + 1
-    dtype: bool, uint8-compatible, or float after conversion
-    meaning: binary detection events placed on structured syndrome/check lattice
+    logical shape: (B, R, Sx, Sy)
+    PyTorch pre-embedding shape: (B, 1, R, Sx, Sy)
+    dtype: bool/uint8-compatible before embedding, float after conversion
+    meaning: sparse structured detector-event lattice
 ```
 
 Clarifications:
@@ -90,7 +89,7 @@ Clarifications:
 This is a model-internal representation.
 It is derived from benchmark dets.
 It is not the benchmark API.
-Exact Stim detector-coordinate mapping remains a discovery item.
+Missing lattice sites are filled with zero and distinguished by masks.
 ```
 
 The benchmark layer may provide flat detector bits through RFC-002. A
@@ -99,7 +98,112 @@ calling the model.
 
 ---
 
-## 4. Embedded Hidden State Contract
+## 4. Stim Detector Coordinate Mapping
+
+This section records the first concrete discovery result for mapping flat Stim
+detector bits into the Cascade paper-faithful internal detector lattice.
+
+Initial generated circuit references:
+
+```text
+stim.Circuit.generated("surface_code:rotated_memory_x", ...)
+stim.Circuit.generated("surface_code:rotated_memory_z", ...)
+```
+
+Scope:
+
+```text
+These are the first Surface Code memory decoding references.
+The mapping is currently scoped to Stim-generated rotated memory circuits.
+Other surface-code variants are future compatibility work.
+```
+
+Flat detector source:
+
+```text
+DecodeBatch.dets:
+    shape: (B, num_dets)
+    source: RFC-002 benchmark interface
+    meaning: flat detector-event bits ordered by Stim detector index
+```
+
+Detector index coordinate mapping:
+
+```text
+coords = circuit.get_detector_coordinates()
+detector index i maps to coords[i]
+```
+
+For the initial generated rotated memory circuits, the observed coordinate schema
+is:
+
+```text
+coords[i] = [x, y, t]
+```
+
+Normalized lattice coordinate candidate:
+
+```text
+r  = int(t)
+ix = int(x / 2)
+iy = int(y / 2)
+```
+
+Mapping rule:
+
+```text
+detector_lattice[b, r, ix, iy] = dets[b, i]
+```
+
+For tested Stim-generated rotated memory circuits:
+
+```text
+Sx = d + 1
+Sy = d + 1
+R = number of distinct detector-coordinate time values
+observed: R = rounds + 1
+```
+
+Clarifications:
+
+```text
+R is not simply assumed equal to circuit rounds.
+R means detector coordinate time slices after Stim coordinate mapping.
+rounds + 1 is an observed property for the tested generated circuits, not a
+universal contract.
+No normalized coordinate collisions were observed in the initial discovery
+examples.
+```
+
+Required coordinate metadata:
+
+```text
+stim_detector_coords:
+    mapping detector index -> raw Stim coordinate tuple
+
+detector_lattice_coords:
+    mapping detector index -> normalized lattice coordinate (r, ix, iy)
+```
+
+Detector/check type metadata:
+
+```text
+detector_type or check_type:
+    required metadata field before implementation
+    should encode X/Z or other detector/check class when available
+    must not be derived from coordinate parity alone in the stable contract
+```
+
+Unresolved source:
+
+```text
+authoritative detector type source remains open
+coordinate parity may be useful for debugging but is not a stable contract
+```
+
+---
+
+## 5. Embedded Hidden State Contract
 
 The embedded hidden state is the first learned representation after detector
 lattice construction.
@@ -132,7 +236,7 @@ model-internal contract that a later implementation should satisfy.
 
 ---
 
-## 5. Geometry Metadata Contract
+## 6. Geometry Metadata Contract
 
 RFC-001 must eventually specify the geometry metadata required to construct and
 process the detector lattice.
@@ -143,20 +247,28 @@ Required before implementation:
 check_coordinates:
     shape/meaning: mapping from check site id to lattice coordinate
 
-check_type:
-    candidate shape: (Sx, Sy)
+stim_detector_coords:
+    shape/meaning: mapping detector index -> raw Stim coordinate tuple
+
+detector_lattice_coords:
+    shape/meaning: mapping detector index -> normalized lattice coordinate
+    candidate coordinate: (r, ix, iy)
+
+detector_type or check_type:
+    candidate shape: detector-index mapping or (R, Sx, Sy)
     dtype: int8 or enum-like
-    meaning: invalid / X-check / Z-check / boundary-special if needed
+    meaning: X/Z or other detector/check class when available
+    note: must not be derived from coordinate parity alone in the stable contract
 
 valid_site_mask:
-    shape: (Sx, Sy)
+    shape: (R, Sx, Sy)
     dtype: bool
-    meaning: valid detector/check sites
+    meaning: True where a detector coordinate exists in the structured lattice
 
 boundary_mask:
-    shape: (Sx, Sy)
+    candidate shape: (R, Sx, Sy)
     dtype: bool or int8
-    meaning: boundary or non-bulk sites
+    meaning: spatial or temporal boundary/non-bulk detector sites
 
 data_qubit_coordinates:
     mapping from data-qubit id to data-qubit lattice coordinate
@@ -183,11 +295,20 @@ serialized geometry format:
     future repository-format topic
 ```
 
+Three-dimensional masks are required because:
+
+```text
+first and last detector time layers may have fewer detectors than interior layers
+missing lattice sites are filled with zero but must be masked
+```
+
 The minimum implementation-blocking metadata are:
 
 ```text
 check_coordinates
-check_type
+stim_detector_coords
+detector_lattice_coords
+detector_type or check_type
 valid_site_mask
 check_to_data_map
 data_qubit_coordinates
@@ -199,7 +320,7 @@ interpreted as a controlled result.
 
 ---
 
-## 6. Geometry-Aware Surface Conv3D Contract
+## 7. Geometry-Aware Surface Conv3D Contract
 
 First implementation target:
 
@@ -232,7 +353,7 @@ activation and normalization choices
 
 ---
 
-## 7. Check-To-Data Scatter Contract
+## 8. Check-To-Data Scatter Contract
 
 The check-to-data scatter converts hidden states from check/syndrome coordinates
 to a data-qubit indexed representation.
@@ -275,7 +396,7 @@ No scatter implementation is approved by this RFC.
 
 ---
 
-## 8. Logical-Support Pooling Contract
+## 9. Logical-Support Pooling Contract
 
 Input:
 
@@ -313,7 +434,7 @@ later RFC explicitly changes it.
 
 ---
 
-## 9. Logical Observable Head And Label/Loss Contract
+## 10. Logical Observable Head And Label/Loss Contract
 
 Model output:
 
@@ -354,7 +475,7 @@ This RFC does not approve a training loop or loss implementation.
 
 ---
 
-## 10. Separation From RFC-002 Benchmark Interface
+## 11. Separation From RFC-002 Benchmark Interface
 
 RFC-002 owns the external decoder benchmark boundary:
 
@@ -376,7 +497,7 @@ RFC-001 internal tensors, then translate `logits` into RFC-002 `pred_obs`.
 
 ---
 
-## 11. Non-Goals
+## 12. Non-Goals
 
 This RFC does not approve:
 
@@ -394,20 +515,29 @@ Ising backport
 This RFC also does not define:
 
 ```text
-exact Stim detector coordinate mapping
 final code serialization format
 native backend interface
 controlled benchmark protocol
 ```
 
+This RFC records an initial Stim-generated rotated memory mapping candidate, but
+does not define a universal detector mapping for all surface-code variants or
+future code families.
+
 ---
 
-## 12. Open Questions
+## 13. Open Questions
 
 ```text
-exact Stim detector coordinate mapping
-exact definition of R
-whether X/Z detectors are metadata-labeled sites or separate channels
+canonical handling of both rotated_memory_x and rotated_memory_z
+authoritative source for X/Z detector type
+whether check_type refers to detector basis, stabilizer basis, memory basis, or
+multiple fields
+whether boundary time layers need separate metadata
+whether geometry should store both raw Stim coords and normalized lattice coords
+whether Sx = d + 1 and Sy = d + 1 hold for all intended Surface Code memory
+variants
+how future non-rotated or BB/qLDPC geometries map to the abstraction
 dense versus sparse mask policy
 time handling in check-to-data scatter
 boundary handling
@@ -420,34 +550,36 @@ experiments.
 
 ---
 
-## 13. Acceptance Criteria
+## 14. Acceptance Criteria
 
-RFC-001 Revision 1 is ready for approval review when it specifies:
+RFC-001 Revision 2 is ready for next review when it clearly records:
 
 ```text
-raw detector lattice candidate contract
-hidden state contract
-geometry metadata fields
-Surface Conv3D contract
-check-to-data scatter contract
-logical-support pooling contract
-logits/loss/prediction contract
-open questions and blocked implementation statement
+flat dets to detector_lattice mapping
+coordinate normalization rule
+R definition
+3D valid_site_mask
+boundary_mask candidate
+raw and normalized coordinate metadata
+detector_type/check_type requirement and unresolved source
+implementation remains blocked
 ```
 
 Approval of this RFC would approve the model-internal interface documentation
-only. It would not approve implementation.
+only. It would not approve implementation, tests, benchmark execution, or
+performance claims.
 
 ---
 
-## 14. Implementation Blocked Statement
+## 15. Implementation Blocked Statement
 
 Implementation remains blocked.
 
 Before implementation, the project still needs approval for:
 
 ```text
-exact detector-coordinate mapping
+detector-coordinate mapping for the canonical initial circuit scope
+authoritative detector_type/check_type source
 geometry metadata generation
 mask representation
 check-to-data scatter behavior
