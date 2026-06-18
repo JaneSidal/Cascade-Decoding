@@ -2,7 +2,9 @@
 
 from cascade_decoding.models.cascade_surface import (
     CascadeSurfaceShapeConfig,
+    CascadeSurfaceShapeTrace,
     cascade_surface_logits_shape,
+    cascade_surface_shape_trace,
 )
 from cascade_decoding.models.embedding import (
     DetectorEmbeddingShapeConfig,
@@ -23,11 +25,13 @@ from cascade_decoding.models.surface_conv import (
 
 __all__ = [
     "CascadeSurfaceShapeConfig",
+    "CascadeSurfaceShapeTrace",
     "CheckToDataScatterShapeConfig",
     "DetectorEmbeddingShapeConfig",
     "LogicalSupportPoolingShapeConfig",
     "SurfaceConvShapeConfig",
     "cascade_surface_logits_shape",
+    "cascade_surface_shape_trace",
     "check_to_data_scatter_output_shape",
     "detector_embedding_output_shape",
     "logical_support_pooling_output_shape",
