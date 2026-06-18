@@ -492,7 +492,285 @@ interpreted as a controlled result.
 
 ---
 
-## 8. Geometry-Aware Surface Conv3D Contract
+## 8. Surface Code Geometry Generator Contract
+
+The initial canonical geometry-generator scope includes both:
+
+```text
+surface_code:rotated_memory_x
+surface_code:rotated_memory_z
+```
+
+Clarifications:
+
+```text
+Both are canonical validation targets from the start.
+One should not be treated as the only primary target.
+Other surface-code layouts and non-rotated variants are future compatibility
+work.
+```
+
+Input contract:
+
+```text
+code_family:
+    value: surface_code
+
+layout:
+    value: rotated
+
+distance:
+    symbol: d
+    meaning: square rotated surface-code distance
+
+rounds:
+    meaning: requested circuit syndrome measurement rounds
+
+detector_time_slices:
+    optional
+    meaning: R after detector-coordinate mapping
+    note: may be derived and validated
+
+memory_basis:
+    values:
+        X_MEMORY
+        Z_MEMORY
+        UNKNOWN
+
+stim_circuit_reference:
+    optional validation reference
+
+coordinate_normalization:
+    detector coordinates:
+        (x, y, t) -> (r=int(t), ix=int(x/2), iy=int(y/2))
+    qubit/check coordinates:
+        preserve raw physical coordinates and normalized lattice coordinates
+        when available
+```
+
+Output contract:
+
+```text
+num_data_qubits
+num_check_sites
+num_detectors
+num_obs
+
+data_qubit_ids
+check_site_ids
+
+data_qubit_coords
+check_coords
+
+stim_qubit_id_aliases
+stim_detector_coords
+detector_lattice_coords
+
+detector_lattice_shape:
+    R
+    Sx
+    Sy
+
+valid_site_mask
+spatial_boundary_mask
+temporal_boundary_mask
+
+memory_basis
+check_type
+detector_type
+
+check_to_data_map
+check_to_data_relations
+
+logical_supports
+```
+
+Authoritative source policy:
+
+```text
+Authoritative source:
+    Cascade-Decoding geometry generator
+
+Validation/extraction aids:
+    Stim QUBIT_COORDS
+    Stim CX connectivity
+    Stim MR repeated check measurements
+    Stim M/MX final data measurements
+    Stim DETECTOR coordinates
+    Stim OBSERVABLE_INCLUDE references
+
+Non-primary sources:
+    DEM graph structure
+    Ising/NVIDIA trainX x_type/z_type mapping
+```
+
+Stim validation data may be used to catch mistakes, but the clean-room geometry
+contract is owned by the Cascade-Decoding geometry generator.
+
+Data/check classification policy:
+
+```text
+data qubits:
+    expected count: d^2
+    internal id policy: coordinate-sorted stable ids
+    Stim qubit ids: validation aliases only
+
+check sites:
+    expected count: d^2 - 1
+    internal id policy: coordinate-sorted stable ids
+    Stim repeated MR qubits: validation aliases only
+```
+
+The geometry generator defines data/check sites directly from `d`, then
+validates against Stim `QUBIT_COORDS`, final `M/MX` data measurements, and
+repeated `MR` check measurements.
+
+Check parity and check_type policy:
+
+```text
+check parity classes:
+    CHECK_PARITY_A
+    CHECK_PARITY_B
+
+candidate derivation:
+    parity = (ix + iy) % 2
+
+check_type enum:
+    INVALID = 0
+    X_CHECK = 1
+    Z_CHECK = 2
+    UNKNOWN = -1
+```
+
+Clarifications:
+
+```text
+CHECK_PARITY_A/B are derivable structural classes.
+Mapping CHECK_PARITY_A/B to X_CHECK/Z_CHECK is approval-blocking and not
+finalized in Rev5.
+Do not hard-code X_CHECK/Z_CHECK from parity until the convention is explicitly
+approved.
+X_CHECK/Z_CHECK assignment remains unresolved until the parity-to-basis
+convention is approved.
+```
+
+Detector type policy:
+
+```text
+detector_type may be assigned by lifting the associated check_type to
+detector-lattice sites when unambiguous.
+
+detector_type enum:
+    INVALID = 0
+    X_DETECTOR = 1
+    Z_DETECTOR = 2
+    UNKNOWN = -1
+```
+
+Policy:
+
+```text
+invalid lattice sites use INVALID
+interior detector sites may inherit check semantic class after check_type is
+approved
+boundary/final detector sites may remain UNKNOWN initially
+boundary role is represented by masks, not folded into detector_type
+```
+
+Check-to-data map generation candidate:
+
+```text
+For each check site, adjacent data qubits are data sites at diagonal physical
+offsets:
+
+    (qx, qy) = (cx +/- 1, cy +/- 1)
+
+within the rotated surface-code data lattice.
+```
+
+Required properties:
+
+```text
+variable degree allowed
+boundary checks naturally have lower degree
+fixed-degree assumptions are not allowed
+internal data ids are coordinate-sorted
+Stim qubit ids are aliases for validation only
+```
+
+Relation metadata candidate:
+
+```text
+check_to_data_relations:
+    relation enum or offset tuple:
+        NW / NE / SW / SE
+        or raw offset tuple
+```
+
+The exact relation metadata encoding remains open.
+
+Logical support generation candidate:
+
+```text
+Geometry generator defines logical_supports authoritatively.
+
+rotated_memory_x:
+    obs_basis: X_LOGICAL
+    support: column-like support at minimal x data coordinate
+
+rotated_memory_z:
+    obs_basis: Z_LOGICAL
+    support: row-like support at minimal y data coordinate
+```
+
+Required logical support fields:
+
+```text
+obs_id
+obs_basis
+data_qubit_indices
+optional data_qubit_coords
+optional dense data_grid_mask
+source: Cascade-Decoding geometry generator
+```
+
+Clarifications:
+
+```text
+Sparse data_qubit_indices are canonical.
+Stim OBSERVABLE_INCLUDE provides measurement-record references, not a high-level
+logical support object.
+Stim OBSERVABLE_INCLUDE may be used for validation.
+```
+
+---
+
+## 9. Stim Validation Protocol
+
+Documentation-level validation checks:
+
+```text
+data qubit count == d^2
+check count == d^2 - 1
+detector count == circuit.num_detectors
+num_obs == circuit.num_observables
+detector coordinates map into detector_lattice without collisions
+valid_site_mask count == num_detectors
+QUBIT_COORDS match geometry coords up to normalization
+MR qubits match check sites
+M/MX final-measured qubits match data sites
+check_to_data_map adjacency agrees with Stim CX connectivity
+logical_supports agree with final measurement records referenced by
+OBSERVABLE_INCLUDE
+rotated_memory_x and rotated_memory_z boundary behavior are validated separately
+```
+
+This validation protocol is documentation-level only. It does not approve test
+files, benchmark execution, or source implementation.
+
+---
+
+## 10. Geometry-Aware Surface Conv3D Contract
 
 First implementation target:
 
@@ -525,7 +803,7 @@ activation and normalization choices
 
 ---
 
-## 9. Check-To-Data Scatter Mapping
+## 11. Check-To-Data Scatter Mapping
 
 The check-to-data scatter converts hidden states from check/syndrome coordinates
 to a data-qubit indexed representation.
@@ -674,7 +952,7 @@ No scatter implementation is approved by this RFC.
 
 ---
 
-## 10. Time Handling Through Scatter
+## 12. Time Handling Through Scatter
 
 Retaining time through scatter is the safest initial contract.
 
@@ -701,7 +979,7 @@ Exact temporal aggregation method remains an open design question.
 
 ---
 
-## 11. Logical Support Metadata
+## 13. Logical Support Metadata
 
 Input:
 
@@ -781,7 +1059,7 @@ universal contract.
 
 ---
 
-## 12. Logical Observable Head And Label/Loss Contract
+## 14. Logical Observable Head And Label/Loss Contract
 
 Model output:
 
@@ -822,7 +1100,7 @@ This RFC does not approve a training loop or loss implementation.
 
 ---
 
-## 13. Separation From RFC-002 Benchmark Interface
+## 15. Separation From RFC-002 Benchmark Interface
 
 RFC-002 owns the external decoder benchmark boundary:
 
@@ -849,13 +1127,16 @@ RFC-002 remains unchanged:
 DecodeBatch remains flat.
 DecodeResult remains pred_obs with optional logits.
 PyMatchingAdapter does not require scatter metadata.
+PyMatchingAdapter does not require geometry generator outputs.
 CascadeFaithfulAdapter owns conversion from DecodeBatch to model-internal
 geometry.
 ```
 
+Geometry generator is Cascade model-internal.
+
 ---
 
-## 14. Non-Goals
+## 16. Non-Goals
 
 This RFC does not approve:
 
@@ -884,14 +1165,15 @@ future code families.
 
 ---
 
-## 15. Open Questions
+## 17. Open Questions
 
 ```text
 canonical handling of both rotated_memory_x and rotated_memory_z
-exact geometry rule for assigning X_CHECK vs Z_CHECK
+final mapping from CHECK_PARITY_A/B to X_CHECK/Z_CHECK
 exact rule for assigning X_DETECTOR vs Z_DETECTOR
 whether detector_type should be stored per detector index, per lattice site, or
 both
+when boundary/final detectors can move from UNKNOWN to concrete detector_type
 whether final/boundary detector sites should remain UNKNOWN initially
 how to validate geometry generator output against Stim generated
 rotated_memory_x/z
@@ -907,12 +1189,17 @@ exact scatter aggregation rule
 whether learned relation-specific scatter is required
 whether data qubits need a dense grid representation later
 compact relation/offset metadata representation
+relation metadata enum versus offset tuple
 validation protocol against Stim CX connectivity
+validation failure policy: warning or error
 whether Stim OBSERVABLE_INCLUDE should be validation-only or optional extraction
 path
 temporal aggregation method after scatter
 dense versus sparse mask policy
 boundary handling
+whether coordinate-sorted internal ids are final
+how Stim aliases are stored
+rotated_memory_x/z only versus broader surface-code variants
 geometry serialization format
 ```
 
@@ -922,9 +1209,9 @@ experiments.
 
 ---
 
-## 16. Acceptance Criteria
+## 18. Acceptance Criteria
 
-RFC-001 Revision 4 is ready for next review when it clearly records:
+RFC-001 Revision 5 is ready for next review when it clearly records:
 
 ```text
 flat dets to detector_lattice mapping
@@ -946,6 +1233,16 @@ time-retained scatter contract
 boundary/data masks
 logical_supports schema
 scatter aggregation deferred
+geometry generator initial scope
+geometry generator inputs
+geometry generator outputs
+authoritative vs validation source policy
+data/check classification policy
+check parity policy
+detector_type policy
+check_to_data_map generation candidate
+logical_support generation candidate
+Stim validation protocol
 RFC-002 remains unchanged
 implementation remains blocked
 ```
@@ -956,23 +1253,25 @@ performance claims.
 
 ---
 
-## 17. Implementation Blocked Statement
+## 19. Implementation Blocked Statement
 
-Implementation remains blocked.
-
-Before implementation, the project still needs approval for:
+Implementation remains blocked until:
 
 ```text
 detector-coordinate mapping for the canonical initial circuit scope
 geometry generator rule for assigning X_CHECK vs Z_CHECK
 geometry generator rule for assigning X_DETECTOR vs Z_DETECTOR
-geometry generator rules
 check_to_data_map generation
 logical_support generation
+parity-to-X/Z convention
+geometry generator validation protocol
+geometry serialization format decision or explicit deferral
+relation metadata representation decision or explicit deferral
 scatter aggregation rule approval or explicit deferral in an implementation plan
 temporal aggregation policy
 validation against Stim-generated circuits
 adapter interaction with RFC-002 DecodeBatch and DecodeResult
+source skeleton implementation separate approval
 ```
 
 No source code should be created from this RFC until a later implementation plan
