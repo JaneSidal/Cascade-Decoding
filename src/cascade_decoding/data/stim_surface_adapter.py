@@ -1,6 +1,7 @@
 """Stim generated Surface Code validation smoke."""
 
 from dataclasses import dataclass
+from typing import Sequence
 
 from cascade_decoding.geometry.types import MemoryBasis
 
@@ -27,6 +28,58 @@ class StimSurfaceValidationResult:
     expected_detector_lattice_shape: tuple[int, int, int]
     passed: bool
     failures: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class StimDetectorLatticeMappingResult:
+    """Result from flat detector samples to detector-lattice mapping."""
+
+    circuit_name: str
+    distance: int
+    rounds: int
+    memory_basis: MemoryBasis
+    detector_lattice_shape: tuple[int, int, int]
+    num_shots: int
+    num_detectors: int
+    detector_lattice: tuple
+    valid_site_mask: tuple
+    detector_lattice_coords: tuple[tuple[int, int, int], ...]
+    normalized_detector_time_slices: tuple[int, ...]
+    detector_coordinate_collision_count: int
+
+
+def _circuit_name_for_memory_basis(memory_basis: MemoryBasis) -> str:
+    if memory_basis is MemoryBasis.X_MEMORY:
+        return "surface_code:rotated_memory_x"
+    if memory_basis is MemoryBasis.Z_MEMORY:
+        return "surface_code:rotated_memory_z"
+    raise ValueError("memory_basis must be X_MEMORY or Z_MEMORY")
+
+
+def _generated_surface_code_circuit(
+    *,
+    distance: int,
+    rounds: int,
+    memory_basis: MemoryBasis,
+):
+    try:
+        import stim
+    except ImportError as exc:
+        raise RuntimeError(
+            "stim is required to validate generated surface-code circuits"
+        ) from exc
+
+    circuit_name = _circuit_name_for_memory_basis(memory_basis)
+    # Deterministic zero-noise generation; validation/mapping does not sample.
+    return circuit_name, stim.Circuit.generated(
+        circuit_name,
+        distance=distance,
+        rounds=rounds,
+        after_clifford_depolarization=0,
+        before_round_data_depolarization=0,
+        before_measure_flip_probability=0,
+        after_reset_flip_probability=0,
+    )
 
 
 def _parse_int_targets(line: str) -> tuple[int, ...]:
@@ -62,29 +115,10 @@ def validate_stim_generated_surface_code(
 ) -> StimSurfaceValidationResult:
     """Validate Stim generated rotated-memory circuits at count level only."""
 
-    if memory_basis is MemoryBasis.X_MEMORY:
-        circuit_name = "surface_code:rotated_memory_x"
-    elif memory_basis is MemoryBasis.Z_MEMORY:
-        circuit_name = "surface_code:rotated_memory_z"
-    else:
-        raise ValueError("memory_basis must be X_MEMORY or Z_MEMORY")
-
-    try:
-        import stim
-    except ImportError as exc:
-        raise RuntimeError(
-            "stim is required to validate generated surface-code circuits"
-        ) from exc
-
-    # Deterministic zero-noise generation; validation does not sample shots.
-    circuit = stim.Circuit.generated(
-        circuit_name,
+    circuit_name, circuit = _generated_surface_code_circuit(
         distance=distance,
         rounds=rounds,
-        after_clifford_depolarization=0,
-        before_round_data_depolarization=0,
-        before_measure_flip_probability=0,
-        after_reset_flip_probability=0,
+        memory_basis=memory_basis,
     )
 
     expected_num_data_qubits = distance * distance
@@ -157,7 +191,106 @@ def validate_stim_generated_surface_code(
     )
 
 
+def _detector_lattice_coords(circuit) -> tuple[tuple[int, int, int], ...]:
+    detector_coords = circuit.get_detector_coordinates()
+    lattice_coords = []
+
+    for detector_index in range(circuit.num_detectors):
+        coords = detector_coords.get(detector_index)
+        if coords is None:
+            raise ValueError(f"missing detector coordinates for {detector_index}")
+        if len(coords) < 3:
+            raise ValueError(f"detector {detector_index} has fewer than 3 coords")
+        x, y, t = coords[:3]
+        lattice_coords.append((int(t), int(x / 2), int(y / 2)))
+
+    return tuple(lattice_coords)
+
+
+def _freeze_nested(value):
+    if isinstance(value, list):
+        return tuple(_freeze_nested(item) for item in value)
+    return value
+
+
+def map_stim_detector_samples_to_lattice(
+    *,
+    dets: Sequence[Sequence[int]],
+    distance: int,
+    rounds: int,
+    memory_basis: MemoryBasis,
+) -> StimDetectorLatticeMappingResult:
+    """Map flat Stim detector samples to nested detector-lattice tuples."""
+
+    if distance <= 0:
+        raise ValueError("distance must be positive")
+    if rounds <= 0:
+        raise ValueError("rounds must be positive")
+    if not dets:
+        raise ValueError("dets must be non-empty")
+
+    circuit_name, circuit = _generated_surface_code_circuit(
+        distance=distance,
+        rounds=rounds,
+        memory_basis=memory_basis,
+    )
+
+    for row in dets:
+        if len(row) != circuit.num_detectors:
+            raise ValueError("every dets row must match circuit.num_detectors")
+
+    r_size = rounds + 1
+    sx_size = distance + 1
+    sy_size = distance + 1
+    detector_lattice_shape = (r_size, sx_size, sy_size)
+    detector_lattice_coords = _detector_lattice_coords(circuit)
+    detector_coordinate_collision_count = len(detector_lattice_coords) - len(
+        set(detector_lattice_coords)
+    )
+    normalized_detector_time_slices = tuple(
+        sorted({coord[0] for coord in detector_lattice_coords})
+    )
+
+    detector_lattice = [
+        [
+            [[0 for _ in range(sy_size)] for _ in range(sx_size)]
+            for _ in range(r_size)
+        ]
+        for _ in range(len(dets))
+    ]
+    valid_site_mask = [
+        [[False for _ in range(sy_size)] for _ in range(sx_size)]
+        for _ in range(r_size)
+    ]
+
+    for detector_index, (r_coord, ix_coord, iy_coord) in enumerate(
+        detector_lattice_coords
+    ):
+        valid_site_mask[r_coord][ix_coord][iy_coord] = True
+        for shot_index, row in enumerate(dets):
+            detector_lattice[shot_index][r_coord][ix_coord][iy_coord] = int(
+                row[detector_index]
+            )
+
+    return StimDetectorLatticeMappingResult(
+        circuit_name=circuit_name,
+        distance=distance,
+        rounds=rounds,
+        memory_basis=memory_basis,
+        detector_lattice_shape=detector_lattice_shape,
+        num_shots=len(dets),
+        num_detectors=circuit.num_detectors,
+        detector_lattice=_freeze_nested(detector_lattice),
+        valid_site_mask=_freeze_nested(valid_site_mask),
+        detector_lattice_coords=detector_lattice_coords,
+        normalized_detector_time_slices=normalized_detector_time_slices,
+        detector_coordinate_collision_count=detector_coordinate_collision_count,
+    )
+
+
 __all__ = [
+    "StimDetectorLatticeMappingResult",
     "StimSurfaceValidationResult",
+    "map_stim_detector_samples_to_lattice",
     "validate_stim_generated_surface_code",
 ]
