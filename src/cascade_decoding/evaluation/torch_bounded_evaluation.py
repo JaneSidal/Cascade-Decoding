@@ -215,7 +215,6 @@ def run_bounded_small_evaluation(
     """Run one bounded optional Torch evaluation smoke path."""
 
     validate_bounded_evaluation_config(config)
-
     sample = sample_dets_and_obs(
         task=config.task,
         distance=config.distance,
@@ -235,6 +234,67 @@ def run_bounded_small_evaluation(
         rounds=config.rounds,
         memory_basis=_memory_basis_from_string(config.memory_basis),
     )
+    model = TorchCascadeSurface(
+        geometry=geometry,
+        config=TorchCascadeSurfaceConfig(
+            hidden_dim=16,
+            num_conv_layers=2,
+            conv_kernel_size=3,
+            temporal_aggregation="last",
+        ),
+    )
+    return _run_bounded_small_evaluation_with_model_and_inputs(
+        model=model,
+        config=config,
+        sample=sample,
+        circuit=circuit,
+        geometry=geometry,
+    )
+
+
+def run_bounded_small_evaluation_with_model(
+    model,
+    config: BoundedEvaluationConfig,
+) -> BoundedEvaluationResult:
+    """Run one bounded optional evaluation path with an existing model."""
+
+    validate_bounded_evaluation_config(config)
+    sample = sample_dets_and_obs(
+        task=config.task,
+        distance=config.distance,
+        rounds=config.rounds,
+        shots=config.shots,
+        seed=config.seed,
+        **_NOISE,
+    )
+    circuit = make_rotated_memory_circuit(
+        task=config.task,
+        distance=config.distance,
+        rounds=config.rounds,
+        **_NOISE,
+    )
+    geometry = make_rotated_surface_code_geometry(
+        distance=config.distance,
+        rounds=config.rounds,
+        memory_basis=_memory_basis_from_string(config.memory_basis),
+    )
+    return _run_bounded_small_evaluation_with_model_and_inputs(
+        model=model,
+        config=config,
+        sample=sample,
+        circuit=circuit,
+        geometry=geometry,
+    )
+
+
+def _run_bounded_small_evaluation_with_model_and_inputs(
+    *,
+    model,
+    config: BoundedEvaluationConfig,
+    sample,
+    circuit,
+    geometry,
+) -> BoundedEvaluationResult:
     supervised = dets_and_obs_to_supervised_batch(
         sample.dets_and_obs,
         num_detectors=sample.num_detectors,
@@ -249,15 +309,6 @@ def run_bounded_small_evaluation(
     )
     gt_obs = torch.as_tensor(supervised.gt_obs, dtype=torch.bool)
 
-    model = TorchCascadeSurface(
-        geometry=geometry,
-        config=TorchCascadeSurfaceConfig(
-            hidden_dim=16,
-            num_conv_layers=2,
-            conv_kernel_size=3,
-            temporal_aggregation="last",
-        ),
-    )
     model.eval()
 
     with torch.no_grad():
@@ -300,6 +351,7 @@ __all__ = [
     "BoundedEvaluationResult",
     "make_tiny_bounded_evaluation_config",
     "run_bounded_small_evaluation",
+    "run_bounded_small_evaluation_with_model",
     "validate_bounded_evaluation_config",
     "validate_bounded_evaluation_counts",
     "validate_bounded_evaluation_result",
