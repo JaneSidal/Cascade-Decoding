@@ -1,236 +1,207 @@
-# Cascade-Decoding Roadmap after Audit-013
+# Cascade-Decoding Roadmap After B45
 
-## Current Approved State
+## Current Project State
 
-The project remains documentation-first, smoke-validated, and bounded away from full training, benchmark execution, runtime timing, checkpoint save/load, and performance claims.
-
-Audit-013 passed at:
+Current HEAD:
 
 ```text
-009e186f39ab7b9eb95892f3ad1769d1e425cf19
+43ce5f6bec48d2acb525a99e1d51ff6c05077841
 ```
 
-At that point, the approved smoke path included:
+Current package status:
 
-```text
-controlled Stim generator
--> StimSupervisedBatch
--> model evaluation path
--> PyMatching path
--> two independent LER smoke-only sanity checks
-```
+- `CASCADE_DECODING_MD_SOURCE.zip` has been regenerated after documentation changes.
+- `CASCADE_DECODING_MD_SOURCE.zip` remains untracked.
+- `CASCADE_DECODING_MD_SOURCE.zip` must not be staged or committed unless explicitly approved.
 
-`CASCADE_DECODING_MD_SOURCE.zip` remains untracked.
+Current approval boundary:
 
-Completed milestones through Audit-013:
+- No real benchmark has been approved.
+- No runtime timing has been approved.
+- No large-shot evaluation has been approved.
+- No persistent result artifacts have been approved.
+- No plot/table generation has been approved.
+- No performance or paper reproduction claim has been approved.
 
-```text
-B31A
-    Stim sample convention discovery:
-    dets_and_obs[:, :num_detectors] -> detector_bits
-    dets_and_obs[:, num_detectors:] -> observable_bits
+## Completed Stages B33 Through B45
 
-B31B
-    dets_and_obs split helper:
-    split_dets_and_obs
-    observable_bits_to_float_labels
-
-B31C-B
-    sparse valid-site detector_lattice mapping helper:
-    detector_bits_to_detector_lattice
-    extract_valid_detector_bits
-
-B31D
-    StimSupervisedBatch composition helper:
-    dets_and_obs -> detector_lattice + gt_obs-compatible labels
-
-B32A
-    controlled Stim generator policy
-
-B32B
-    controlled Stim generator skeleton:
-    task/distance/rounds/shots/seed/noise params -> dets_and_obs + metadata
-
-B33
-    minimal supervised train smoke
-
-Audit-011
-    passed
-
-B34
-    training artifact policy
-
-B35
-    evaluation interface policy
-
-B35B
-    tiny evaluation smoke
-
-Audit-012
-    passed
-
-B36
-    PyMatching comparison policy
-
-B36A
-    tiny PyMatching comparison smoke
-
-Audit-013
-    passed
-
-B37
-    benchmark harness policy
-```
-
-Completed smokes are smoke-only. Tiny LER values are sanity checks only. No benchmark has been approved. No runtime timing has been approved. No performance or reproduction claim has been approved.
-
-## Approved Data Path Diagram
-
-```mermaid
-flowchart TD
-    A[Stim generator] --> B[dets_and_obs]
-    B --> C[detector_bits / observable_bits]
-    C --> D[detector_lattice / gt_obs-compatible labels]
-    D --> E[StimSupervisedBatch]
-    E --> F[TorchCascadeSurface logits]
-    F --> G[pred_obs via threshold utility]
-    G --> H[LER smoke-only sanity]
-    C --> I[PyMatching path]
-    I --> J[PyMatching LER smoke-only sanity]
-```
-
-The approved path separates sample generation, adapter composition, model prediction, metric sanity checks, and baseline sanity checks. It does not approve benchmark execution.
-
-## Import And Dependency Boundary Map
-
-```mermaid
-flowchart TD
-    Base[base environment] --> BaseChecks[dependency boundary / torch-free import checks]
-    Ising[ising environment] --> Runtime[Stim / Torch / Numpy / PyMatching smoke runtime]
-    Step[src/cascade_decoding/training/torch_step.py] --> OneStep[controlled one-step primitive]
-    Smoke[scripts/smoke] --> Bounded[bounded smoke loops only]
-
-    BaseChecks -. no torch import during base package import .-> Base
-    Runtime -. used for optional dependency smoke checks .-> Ising
-    OneStep -. not a full training loop .-> Step
-    Bounded -. not benchmark execution .-> Smoke
-```
-
-Boundary intent:
-
-```text
-base
-    dependency boundary and torch-free import checks
-
-ising
-    Stim/Torch/Numpy/PyMatching smoke runtime
-
-src/cascade_decoding/training/torch_step.py
-    controlled one-step primitive
-
-scripts/smoke
-    bounded smoke loops only
-```
-
-## Remaining Roadmap
-
-```text
-B37A
-    benchmark harness skeleton
-
-Audit-014
-    benchmark skeleton boundary audit
-
-B38
-    benchmark dry-run smoke
-
-Audit-015
-    benchmark dry-run boundary audit
-
-B39
-    checkpoint format policy
-
-B40
-    checkpoint save/load smoke
-
-Audit-016
-    checkpoint smoke boundary audit
-
-B41
-    training loop policy
-
-B42
-    bounded training loop skeleton
-
-B43
-    statistical evaluation policy
-
-B44
-    runtime timing policy
-
-B45
-    real benchmark candidate
-```
-
-## Stage Skip-Risk Matrix
-
-| Stage | Type | Role | Status | Key restrictions | Risk if skipped |
+| Stage | Type | Commit | Status | Allowed boundary | Still forbidden boundary |
 | --- | --- | --- | --- | --- | --- |
-| B33 | Smoke | Minimal supervised train smoke | Done | Smoke-only, no Dataset/DataLoader, no epoch loop, no checkpoint, no benchmark, no LER claim | Supervised path may remain only theoretical; shape/dtype mismatch between `StimSupervisedBatch`, torch tensors, model logits, and loss may appear later during larger work. |
-| Audit-011 | Audit | Supervised train smoke boundary audit | Done | No file changes, no new implementation, no benchmark | B33 could silently introduce training-loop, benchmark, thresholding, DecodeResult, or src/docs boundary drift. |
-| B34 | Policy | Training artifact policy | Done | No checkpoint implementation, no persistence behavior | Checkpoints, logs, metrics, generated samples, or run directories may be added without git/artifact rules; generated outputs may be accidentally committed. |
-| B35 | Policy | Evaluation interface policy | Done | No evaluation implementation, no LER improvement claim | Training, prediction, and evaluation responsibilities may mix; `train_step` could accidentally threshold logits, compute LER, or create `DecodeResult`. |
-| B35B | Smoke | Tiny evaluation smoke | Done | Smoke-only, no optimizer/backward, no artifacts, no timing | `logits -> pred_obs -> LER` path may remain unverified until larger evaluation code, making failures harder to isolate. |
-| Audit-012 | Audit | Tiny evaluation smoke boundary audit | Done | No file changes, no benchmark, no artifacts | Evaluation smoke could silently include optimizer/backward, artifacts, timing, or performance language. |
-| B36 | Policy | PyMatching comparison policy | Done | No comparison execution, no outperformance claim | PyMatching comparison may be treated as benchmark or performance evidence before baseline configuration, noise model, seeds, shots, and uncertainty are defined. |
-| B36A | Smoke | Tiny PyMatching comparison smoke | Done | Tiny smoke only, no timing, no better/worse comparison | PyMatching DEM/decode_batch path may fail only when benchmark code is introduced; model-path and baseline-path shape mismatches may be discovered too late. |
-| Audit-013 | Audit | Tiny PyMatching comparison smoke boundary audit | Done | No file changes, no timing, no artifacts | Tiny comparison smoke could silently become a better/worse comparison, timing test, artifact writer, or performance claim. |
-| B37 | Policy | Benchmark harness policy | Done | No implementation, no timing, no result artifacts | Benchmark/evaluation/smoke boundaries may collapse; runtime/LER numbers may be generated without statistical, artifact, or claim rules. |
-| B37A | Skeleton | Benchmark harness skeleton | Planned | Config parsing / bounded dry-run structure only; no timing, result artifacts, large shots, or performance claim | Later benchmark code may become ad-hoc and hard-coded; distance, rounds, shots, seeds, noise, model config, and baseline config may not be reproducible. |
-| Audit-014 | Audit | Benchmark skeleton boundary audit | Planned | No file changes unless separately approved | Benchmark skeleton may silently introduce timing, result files, large-shot execution, or performance language. |
-| B38 | Smoke | Benchmark dry-run smoke | Planned | Tiny dimensions only; no timing or claim unless separately approved | Harness wiring and config parsing may remain untested until expensive or large benchmark runs. |
-| Audit-015 | Audit | Benchmark dry-run boundary audit | Planned | No result claim, no persistent artifacts | Dry-run output may be mistaken for real benchmark results or may start writing result artifacts. |
-| B39 | Policy | Checkpoint format policy | Planned | No checkpoint save/load implementation | Checkpoint files may become unreproducible; model state, model config, training config, geometry/task, git commit, torch/stim versions may not be recoverable. |
-| B40 | Smoke | Checkpoint save/load smoke | Planned | Policy-first, smoke-only, no committed checkpoint binary | Checkpoint roundtrip failures may only appear after real training; loaded model outputs may not match pre-save behavior. |
-| Audit-016 | Audit | Checkpoint smoke boundary audit | Planned | No large binaries, no policy drift | Checkpoint code may accidentally commit large binaries, leave temp artifacts, or violate checkpoint policy. |
-| B41 | Policy | Training loop policy | Planned | No real training implementation | Real training may start without max_steps, seed, device, dataset/sample, artifact, checkpoint, logging, and failure-handling rules. |
-| B42 | Skeleton | Bounded training loop skeleton | Planned | Bounded only, no broad training run or claim | Project may jump directly from smoke to unbounded real training, making failures expensive and claims ambiguous. |
-| B43 | Policy | Statistical evaluation policy | Planned | No benchmark execution | LER numbers may be statistically meaningless; zero-failure cases, numerator/denominator, seed aggregation, and confidence intervals may be mishandled. |
-| B44 | Policy | Runtime timing policy | Planned | No timing implementation | Runtime numbers may be unfair or non-reproducible due to missing warmup, synchronization, device metadata, data-transfer inclusion, and cold-start policy. |
-| B45 | Candidate | Real benchmark candidate | Planned | Only after policy, artifact, runtime, and statistical gates | After all policies are in place, the project still lacks real evidence; if done too early, it creates invalid claims, noisy artifacts, and irreproducible results. |
+| B33 | smoke | not recorded here | PASS | minimal supervised train smoke | real training, Dataset/DataLoader, checkpoint artifacts, benchmark execution, claims |
+| Audit-011 | audit | not recorded here | PASS | boundary verification only | implementation changes, benchmark behavior, artifacts |
+| B34 | policy | not recorded here | PASS | training artifact policy | artifact writing or checkpoint implementation |
+| B35 | policy | not recorded here | PASS | evaluation interface policy | evaluation execution or LER claim |
+| B35B | smoke | not recorded here | PASS | tiny evaluation smoke | benchmark result, artifacts, timing, claims |
+| Audit-012 | audit | not recorded here | PASS | tiny evaluation boundary verification | optimizer/backward drift, artifacts, timing |
+| B36 | policy | not recorded here | PASS | PyMatching comparison policy | comparison execution or better/worse claim |
+| B36A | smoke | not recorded here | PASS | tiny PyMatching comparison smoke | model-vs-PyMatching performance claim |
+| Audit-013 | audit | `009e186f39ab7b9eb95892f3ad1769d1e425cf19` | PASS | PyMatching comparison smoke boundary audit | timing, artifacts, comparison claims |
+| B37 | policy | not recorded here | PASS | benchmark harness policy | benchmark execution, result artifacts, timing |
+| B37A | implementation skeleton | `847ad69` | PASS | benchmark harness skeleton | timing, result artifacts, large shots, claims |
+| Audit-014 | audit | no commit | PASS | benchmark skeleton boundary audit | implementation drift |
+| B38 | smoke | `cd95429` | PASS | benchmark dry-run smoke | real benchmark execution, result artifacts, claims |
+| Audit-015 | audit | no commit | PASS | benchmark dry-run boundary audit | dry-run treated as result |
+| B39 | policy | `e9bf35b` | PASS | checkpoint format policy | checkpoint implementation beyond policy |
+| B40 recovery | smoke | `bf1507f` | PASS | checkpoint tempfile save/load smoke | committed checkpoints, optimizer/scheduler/EMA state |
+| Audit-016 | audit | no commit | PASS | checkpoint smoke boundary audit | checkpoint artifact drift |
+| B41 | policy | `5905a14` | PASS | training loop policy | real training loop implementation |
+| B42 | implementation skeleton | `ac22027` | PASS | bounded training loop skeleton, `max_steps <= 2` | real training run, Dataset/DataLoader, artifacts, claims |
+| Audit-017 | audit | no commit | PASS | bounded loop boundary audit | training-scope drift |
+| B43 | policy | `c634e34` | PASS | statistical evaluation policy | statistical evaluation execution, large shots, claims |
+| B43A | implementation skeleton | `4d411c6` | PASS | statistical result schema | intervals on real data, sampling, model execution, artifacts |
+| Audit-018 | audit | no commit | PASS | statistical result schema boundary audit | evaluation-scope drift |
+| B43B | smoke | `9f354d3` | PASS | synthetic Wilson interval smoke | real statistical evaluation, real samples, claims |
+| Audit-019 | audit | no commit | PASS | synthetic interval boundary audit | interval behavior promoted to result |
+| B44 | policy | `754f975` | PASS | runtime timing policy | timing implementation, speed claims, timing artifacts |
+| B44A recovery | implementation skeleton | `ec821cb` | PASS | runtime timing schema skeleton | timer calls, measured runtime values, artifacts, claims |
+| Audit-020 | audit | no commit | PASS | runtime timing schema boundary audit | timing implementation drift |
+| B45 | policy | `43ce5f6` | PASS | real benchmark candidate policy | benchmark implementation, execution, timing, artifacts, claims |
+
+## Current Architecture Boundary
+
+### Base And Package Boundary
+
+- Base import remains torch-free.
+- Training namespace import remains torch-free.
+- Benchmark namespace import remains dependency-free.
+- Checkpoint namespace import remains torch-free.
+- Evaluation namespace import remains dependency-free.
+
+### Training Boundary
+
+- One-step `torch_train_step` primitive exists.
+- Bounded loop skeleton exists with `max_steps <= 2`.
+- No real training run is approved.
+- No Dataset/DataLoader path is approved.
+- No persistent training artifacts are approved.
+
+### Evaluation Boundary
+
+- Tiny evaluation smoke exists.
+- Tiny LER values are smoke-only sanity.
+- Statistical result schema exists.
+- Synthetic Wilson interval smoke exists.
+- No real statistical evaluation is approved.
+- No large-shot evaluation is approved.
+- No performance claim is approved.
+
+### PyMatching Boundary
+
+- Tiny PyMatching comparison smoke exists.
+- No better/worse comparison is approved.
+- No PyMatching performance claim is approved.
+- No benchmark result is approved.
+
+### Benchmark Boundary
+
+- Benchmark config skeleton exists.
+- Benchmark dry-run metadata exists.
+- Runtime timing schema exists.
+- No real benchmark execution is approved.
+- No runtime timing is approved.
+- No result artifacts are approved.
+- No plots/tables are approved.
+- No speedup claim is approved.
+
+### Checkpoint Boundary
+
+- Checkpoint schema exists.
+- Checkpoint save/load smoke uses tempfile only.
+- `torch.save` and `torch.load` are isolated in the checkpoint `torch_io` module.
+- No checkpoint artifacts remain in the repository.
+- No trained checkpoint is approved.
+- Optimizer, scheduler, and EMA checkpoint state remain unapproved.
+
+## Next Recommended Stages
+
+### B45A
+
+Real benchmark candidate config schema.
+
+Boundary:
+
+- pure schema only
+- no execution
+- no timing
+- no artifacts
+- no claim
+
+### Audit After B45A
+
+Verify that the benchmark candidate schema remains metadata-only and does not permit hidden execution, timing, artifact writing, or claim fields.
+
+### B45B
+
+Real benchmark candidate dry-run.
+
+Boundary:
+
+- metadata only
+- validates caps and gates
+- no execution
+
+### Audit After B45B
+
+Verify that the dry-run remains metadata validation and does not become execution-like or artifact-producing.
+
+### B45C
+
+Optional tiny execution candidate only if separately approved.
+
+Boundary:
+
+- must remain bounded
+- no timing unless separately approved
+- no claim unless separately approved
+
+### Later
+
+Real benchmark execution only after explicit approval and audit.
+
+## Risk If Skipped
+
+| Stage | Risk |
+| --- | --- |
+| B45A skipped | Real benchmark candidate configuration may become ad-hoc; required caps, model provenance, task/noise/seed/statistical/timing/artifact fields may be missing or inconsistent. |
+| Audit after B45A skipped | Schema may accidentally permit execution, timing, artifacts, or claim fields without approval. |
+| B45B skipped | Benchmark candidate plan may not be dry-run validated before execution; invalid caps or missing metadata may be discovered only during real runs. |
+| Audit after B45B skipped | Dry-run may silently become execution-like or artifact-producing. |
+| B45C done too early | Tiny execution may be mistaken for benchmark result; performance language may leak before statistical/timing/artifact gates are fully enforced. |
 
 ## Required Staging Decisions
 
-```text
-B37A must not include runtime timing or persistent result artifacts.
-Audit-014 should be separate.
-B38 should remain dry-run unless timing and result language are separately approved.
-Audit-015 should confirm dry-run output is not treated as real benchmark output.
-B39/B40 should remain separate policy then smoke.
-Audit-016 should verify checkpoint artifacts are temporary and policy-compliant.
-B41 should precede any real training loop.
-B43 and B44 should precede real benchmark claims.
-B45 should occur only after artifact, runtime, statistical, and benchmark policies are implemented and audited.
-```
+- B45A must be schema-only.
+- Audit after B45A must be separate.
+- B45B must remain dry-run metadata validation only.
+- Audit after B45B must be separate.
+- B45C must require separate approval and must remain bounded.
+- Real benchmark execution must require explicit approval and audit.
+- Runtime timing, result artifacts, plots/tables, and performance language each require separate approval gates.
 
 ## Still Forbidden
 
 The following remain forbidden until separately approved:
 
 ```text
+real benchmark execution
+runtime timing
+large-shot evaluation
+persistent result artifacts
+result tables or plots
 unbounded training loop
 epoch loop
 Dataset/DataLoader
-checkpoint save/load before policy
-benchmark execution before policy
-runtime timing before policy
-persistent result artifacts
-result tables or plots
-large-shot evaluation
-LER improvement claim
-runtime claim
+trained checkpoint use
+optimizer/scheduler/EMA checkpoint state
+model-vs-PyMatching performance claim
+LER improved
+benchmark result
+speedup
+runtime improvement
 paper reproduction claim
 ```
+
+The forbidden phrases above are recorded only as policy boundaries. They are not claims about project results.
 
 ## Safe Language
 
@@ -244,12 +215,16 @@ minimal supervised train smoke
 tiny evaluation smoke
 tiny PyMatching comparison smoke
 benchmark harness policy
-dry-run structure
-no benchmark
+benchmark dry-run metadata
+runtime timing schema
+statistical result schema
+synthetic interval smoke
+real benchmark candidate policy
+no benchmark execution
 no performance claim
 ```
 
-Forbidden language:
+Forbidden language without future approval:
 
 ```text
 training started
@@ -258,13 +233,10 @@ LER improved
 benchmark result
 PyMatching outperformed
 speedup
+faster than PyMatching
 runtime improvement
 state-of-the-art
 production-ready
-real training result
+trained model performance
 paper reproduction
 ```
-
-## Recommended Immediate Next Step
-
-Next recommended technical batch: B37A benchmark harness skeleton, followed by Audit-014.
