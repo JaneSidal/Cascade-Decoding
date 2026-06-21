@@ -1,5 +1,20 @@
 """Dependency-light benchmark planning configuration."""
 
+from cascade_decoding.benchmark.benchmark_candidate import (
+    BenchmarkCandidateArtifactConfig,
+    BenchmarkCandidateBaselineConfig,
+    BenchmarkCandidateCaps,
+    BenchmarkCandidateConfig,
+    BenchmarkCandidateModelSource,
+    BenchmarkCandidateTimingConfig,
+    make_tiny_benchmark_candidate_config,
+    validate_benchmark_candidate_config,
+    validate_candidate_artifact_config,
+    validate_candidate_baseline_config,
+    validate_candidate_caps,
+    validate_candidate_model_source,
+    validate_candidate_timing_config,
+)
 from cascade_decoding.benchmark.config import (
     BenchmarkCase,
     BenchmarkPlan,
@@ -28,6 +43,12 @@ from cascade_decoding.benchmark.timing_schema import (
 
 __all__ = [
     "BenchmarkCase",
+    "BenchmarkCandidateArtifactConfig",
+    "BenchmarkCandidateBaselineConfig",
+    "BenchmarkCandidateCaps",
+    "BenchmarkCandidateConfig",
+    "BenchmarkCandidateModelSource",
+    "BenchmarkCandidateTimingConfig",
     "BenchmarkDryRunCase",
     "BenchmarkDryRunPlan",
     "BenchmarkPlan",
@@ -39,9 +60,16 @@ __all__ = [
     "build_dry_run_plan",
     "build_tiny_dry_run_plan",
     "make_tiny_benchmark_plan",
+    "make_tiny_benchmark_candidate_config",
     "make_tiny_runtime_timing_schema_record",
     "validate_benchmark_case",
+    "validate_benchmark_candidate_config",
     "validate_benchmark_plan",
+    "validate_candidate_artifact_config",
+    "validate_candidate_baseline_config",
+    "validate_candidate_caps",
+    "validate_candidate_model_source",
+    "validate_candidate_timing_config",
     "validate_noise_config",
     "validate_runtime_timing_protocol",
     "validate_runtime_timing_record",
