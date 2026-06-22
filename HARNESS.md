@@ -91,6 +91,107 @@ This phase is not approved by the initial scaffold.
 
 ---
 
+## Phase D: Bounded Artifact Pipeline
+
+Status:
+
+```text
+final bounded artifact pipeline audited
+```
+
+The bounded artifact pipeline is a controlled smoke-scale workflow. It may
+create approved untracked artifacts under `artifacts/`, but it must not be
+treated as a paper reproduction, benchmark conclusion, performance conclusion,
+or model-vs-PyMatching conclusion.
+
+The current final bounded report is an existing-artifact draft. It remains a
+generated artifact, not project documentation.
+
+---
+
+## Execution Safety
+
+Use tmux for long Codex batch and audit work when connected over SSH:
+
+```text
+cd /home/siyeon/EASY_LAB/QEC/Cascade-Decoding
+tmux new -s qec
+```
+
+Detach without stopping:
+
+```text
+Ctrl+b then d
+```
+
+Reattach:
+
+```text
+tmux attach -t qec
+```
+
+If a `qec` session already exists, inspect it before starting another long
+validation job.
+
+---
+
+## Prompt And Token Strategy
+
+Use the prompt size that matches the risk boundary:
+
+| Prompt type | Use when |
+| --- | --- |
+| Full prompt | A new approval gate, new artifact class, new source capability, or new claim boundary is introduced. |
+| Compact prompt | A routine audit repeats already-established gates. |
+| Repair or delta prompt | A corrected audit setup, compatibility issue, or narrow recovery task is needed. |
+
+Do not compress away hard gates such as artifact inventory, tracked-file scope,
+namespace/import boundaries, and claim-language restrictions.
+
+---
+
+## Git And Artifact Rules
+
+Never use:
+
+```text
+git add .
+git add -A
+git clean
+```
+
+Stage only explicitly authorized paths. Do not stage generated artifacts or the
+markdown source zip unless a later prompt explicitly approves that action.
+
+Untracked generated outputs:
+
+```text
+artifacts/
+CASCADE_DECODING_MD_SOURCE.zip
+```
+
+Docs batches that change Markdown must regenerate
+`CASCADE_DECODING_MD_SOURCE.zip` after the docs commit. The regenerated zip must
+remain untracked and uncommitted.
+
+---
+
+## Audit And Implementation Separation
+
+Implementation batches may modify only the files explicitly authorized by the
+prompt. Audit tasks must not modify tracked files or commit.
+
+Audit compatibility workflows may temporarily remove and recreate approved
+untracked artifacts when legacy smoke scripts require a clean artifact
+inventory. That compatibility handling is not a source-code change and must end
+with the approved artifact set restored.
+
+Legacy noisy smoke scripts may print pre-existing diagnostic lines. Treat those
+as compatibility exceptions only when the command exits successfully and the
+final non-empty stdout line is the expected smoke `ok` line.
+
+---
+
 ## Token And Output Management
 
 Reports should be concise by default.
