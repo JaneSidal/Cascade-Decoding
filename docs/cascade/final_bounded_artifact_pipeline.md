@@ -3,13 +3,13 @@
 ## Status
 
 ```text
-final bounded artifact pipeline audited
+measured-comparison pipeline audited complete through Audit-053
 ```
 
 Audited HEAD:
 
 ```text
-9f58cfcee939b950a490b83fa57b4c50aee86bd3
+dc2969ac7bfcb3650645da02a738b7954785922d
 ```
 
 The bounded pipeline validates controlled repository workflows at smoke scale.
@@ -31,6 +31,9 @@ conclusions, or model-vs-PyMatching conclusions.
 | B66 | Neutral presentation table, plot, and report artifacts. |
 | B68 | Raw bounded smoke-scale timing artifact. |
 | B69 | Final bounded report draft from existing approved artifacts only. |
+| B73 | Controlled paper-reference metadata artifact. |
+| B74 | Controlled comparability matrix artifact. |
+| B75 | Controlled measured-comparison report draft artifact. |
 
 ## Artifact-Producing Milestones
 
@@ -45,9 +48,36 @@ B65
 B66
 B68
 B69
+B73
+B74
+B75
 ```
 
 These artifacts remain untracked generated outputs under `artifacts/`.
+
+## Measured-Comparison Extension
+
+The measured-comparison extension adds three controlled untracked artifacts:
+
+```text
+artifacts/paper_references/controlled_paper_reference_extraction.json
+artifacts/comparability/controlled_comparability_matrix.json
+artifacts/reports/measured_comparison_report_draft.md
+```
+
+Audit status:
+
+```text
+Audit-051: PASS
+Audit-052: PASS
+Audit-053: PASS
+```
+
+The approved artifact count is now fourteen. The measured-comparison artifacts
+are claim-safe generated outputs and remain untracked. The current measured
+report supports only condition-alignment and non-comparability under current
+bounded smoke-scale artifacts. Metric-level comparison remains closed and
+paper-result recreation is not assessed.
 
 ## Audit Milestones
 
@@ -59,6 +89,7 @@ Audit-039 through Audit-047 checked the later controlled workflow stages:
 | Audit-043-Audit-044S | Controlled presentation artifacts and corrected artifact setup. |
 | Audit-045-Audit-046 | Runtime timing approval and raw timing artifact audit. |
 | Audit-047 | Final bounded report claim-language and artifact inventory audit. |
+| Audit-051-Audit-053 | Paper-reference metadata, comparability matrix, and measured-comparison claim-language audit. |
 
 ## Namespace And Import Boundary
 
@@ -83,6 +114,10 @@ artifacts/plots/bounded_ler_single_point_plot.svg
 artifacts/reports/bounded_ler_single_point_report.md
 artifacts/timing/bounded_runtime_timing_result.json
 artifacts/reports/final_bounded_report_draft.md
+artifacts/performance/bounded_performance_measurement.json
+artifacts/paper_references/controlled_paper_reference_extraction.json
+artifacts/comparability/controlled_comparability_matrix.json
+artifacts/reports/measured_comparison_report_draft.md
 ```
 
 ## Claim-Language Constraints
@@ -98,6 +133,8 @@ not statistically meaningful
 no model-vs-PyMatching conclusion
 no performance conclusion
 no paper-level reproduction claim
+condition-alignment summary only
+non-comparability under current artifacts
 ```
 
 The final bounded report draft must not be described as a benchmark report,
@@ -105,8 +142,8 @@ paper reproduction, statistical conclusion, or final project conclusion.
 
 ## Next Step
 
-The next official step after B70R is:
+The next official step after B76 is:
 
 ```text
-Audit-048 docs refresh audit
+Audit-054 measured-comparison docs refresh audit
 ```

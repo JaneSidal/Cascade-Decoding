@@ -19,10 +19,13 @@ history. Source code and documentation remain the tracked project record.
 | `artifacts/plots/` | Approved neutral SVG presentation plots. |
 | `artifacts/timing/` | Approved raw timing records. |
 | `artifacts/reports/` | Approved generated report drafts. |
+| `artifacts/performance/` | Approved bounded performance-measurement metadata artifact. |
+| `artifacts/paper_references/` | Approved controlled paper-reference metadata artifact. |
+| `artifacts/comparability/` | Approved controlled comparability matrix artifact. |
 
 ## Current Allowed Files
 
-Exactly these ten artifact files are allowed in the final bounded artifact
+Exactly these fourteen artifact files are allowed in the measured-comparison
 pipeline state:
 
 ```text
@@ -36,9 +39,28 @@ artifacts/plots/bounded_ler_single_point_plot.svg
 artifacts/reports/bounded_ler_single_point_report.md
 artifacts/timing/bounded_runtime_timing_result.json
 artifacts/reports/final_bounded_report_draft.md
+artifacts/performance/bounded_performance_measurement.json
+artifacts/paper_references/controlled_paper_reference_extraction.json
+artifacts/comparability/controlled_comparability_matrix.json
+artifacts/reports/measured_comparison_report_draft.md
 ```
 
-All ten files must remain untracked and uncommitted.
+All fourteen files must remain untracked and uncommitted.
+
+## Measured-Comparison Artifact Roles
+
+`artifacts/paper_references/controlled_paper_reference_extraction.json`
+records controlled paper-reference metadata only. It is untracked and is not a
+repo-vs-paper comparison result.
+
+`artifacts/comparability/controlled_comparability_matrix.json` records a
+controlled comparability matrix. It is untracked, condition-alignment only, and
+does not authorize metric comparison.
+
+`artifacts/reports/measured_comparison_report_draft.md` records a controlled
+measured-comparison report draft. It is untracked and limited to
+condition-alignment and non-comparability under current artifacts. It does not
+claim paper reproduction, repository performance, or paper-result recreation.
 
 ## Compatibility Removal And Recreation
 
@@ -63,9 +85,13 @@ extra .jsonl files
 extra .csv files
 extra .svg files
 extra .md files outside approved reports
+extra timing files
+extra performance files
+paper-comparison sidecars
 plots outside approved paths
 tables outside approved paths
 reports outside approved paths
+checkpoints outside approved paths
 logs
 caches
 sidecars

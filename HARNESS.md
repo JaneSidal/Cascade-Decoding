@@ -96,7 +96,7 @@ This phase is not approved by the initial scaffold.
 Status:
 
 ```text
-final bounded artifact pipeline audited
+measured-comparison pipeline audited complete through Audit-053
 ```
 
 The bounded artifact pipeline is a controlled smoke-scale workflow. It may
@@ -106,6 +106,20 @@ or model-vs-PyMatching conclusion.
 
 The current final bounded report is an existing-artifact draft. It remains a
 generated artifact, not project documentation.
+
+Measured-comparison extension workflow:
+
+```text
+controlled paper-reference metadata
+comparability matrix
+measured-comparison report draft
+final claim-language audit
+```
+
+This extension is a controlled documentation and artifact boundary. It records
+paper-reference metadata and condition-alignment status only. Metric-level
+comparison remains closed, paper-result recreation is not assessed, and future
+protocol is required before any aligned comparison or reproduction protocol.
 
 ---
 
@@ -174,6 +188,16 @@ Docs batches that change Markdown must regenerate
 `CASCADE_DECODING_MD_SOURCE.zip` after the docs commit. The regenerated zip must
 remain untracked and uncommitted.
 
+Docs-batch order:
+
+```text
+edit approved docs only
+validate docs diff
+commit docs only
+regenerate CASCADE_DECODING_MD_SOURCE.zip
+leave artifacts/ and zip untracked
+```
+
 ---
 
 ## Audit And Implementation Separation
@@ -189,6 +213,10 @@ with the approved artifact set restored.
 Legacy noisy smoke scripts may print pre-existing diagnostic lines. Treat those
 as compatibility exceptions only when the command exits successfully and the
 final non-empty stdout line is the expected smoke `ok` line.
+
+New controlled smokes should use strict one-line stdout. Legacy noisy smoke
+exceptions remain limited to known legacy scripts and must not be expanded
+without an explicit audit or repair prompt.
 
 ---
 

@@ -11,18 +11,25 @@ later approval gate explicitly changes scope.
 ## Current Status
 
 ```text
-final bounded artifact pipeline audited
+measured-comparison pipeline audited complete through Audit-053
 ```
 
 Current audited HEAD:
 
 ```text
-9f58cfcee939b950a490b83fa57b4c50aee86bd3
+dc2969ac7bfcb3650645da02a738b7954785922d
 ```
 
 The current outputs are bounded smoke-scale artifacts only. They are controlled
 repository artifacts for workflow validation, not benchmark conclusions, not
 paper reproduction, and not evidence for model-vs-PyMatching conclusions.
+
+Current normal status after B75 and Audit-053:
+
+```text
+?? CASCADE_DECODING_MD_SOURCE.zip
+?? artifacts/
+```
 
 ## Primary Interfaces
 
@@ -67,6 +74,7 @@ artifact pipeline around existing smoke-scale workflows:
 | B61-B66 | Same-sample summaries, bounded estimate/curve artifacts, and neutral presentation artifacts. |
 | B67-B68 | Runtime timing approval gate and raw bounded smoke-scale timing artifact. |
 | B69 | Final bounded report draft generated from existing approved artifacts only. |
+| B73-B75 | Controlled paper-reference metadata, comparability matrix, and measured-comparison report draft. |
 
 Artifact-producing milestones:
 
@@ -79,6 +87,9 @@ B65 bounded single-point curve artifact
 B66 presentation table, plot, and report artifacts
 B68 raw bounded runtime timing artifact
 B69 final bounded report draft artifact
+B73 controlled paper-reference metadata artifact
+B74 controlled comparability matrix artifact
+B75 controlled measured-comparison report draft artifact
 ```
 
 ## Completed Audit Summary
@@ -96,6 +107,23 @@ final bounded artifact pipeline audited
 The final report remains an existing-artifact draft with bounded smoke-scale
 scope. It must not be promoted into project documentation, benchmark reporting,
 paper comparison, or claim language without a later approved audit.
+
+Measured-comparison extension status:
+
+```text
+B73 controlled paper reference extraction: complete
+Audit-051: PASS
+B74 controlled comparability matrix: complete
+Audit-052: PASS
+B75 controlled measured comparison report draft: complete
+Audit-053: PASS
+```
+
+The B73-B75 measured-comparison pipeline is audited complete through Audit-053.
+It supports controlled paper-reference metadata, condition-alignment summary,
+and non-comparability under current artifacts only. Metric-level comparison
+remains closed, paper-result recreation is not assessed, and future protocol is
+required before any aligned reproduction or metric-level comparison protocol.
 
 ## Artifact Policy
 
@@ -133,18 +161,8 @@ conclusions.
 ## Next Roadmap
 
 ```text
-B70R docs refresh
-Audit-048 docs refresh audit
-B71 performance measurement approval gate
-Audit-049
-B72 bounded performance measurement execution
-Audit-050
-B73 paper reference extraction
-Audit-051
-B74 controlled comparability matrix
-Audit-052
-B75 measured comparison report draft
-Audit-053 final measured-comparison claim audit
+B76 measured-comparison docs refresh
+Audit-054 measured-comparison docs refresh audit
 ```
 
 ## Future Work

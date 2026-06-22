@@ -8,8 +8,21 @@ It does not authorize speed, latency, throughput, benchmark, or performance
 claims. It also does not authorize model-vs-PyMatching conclusions or paper
 reproduction claims.
 
-The B69 final bounded report draft is an existing-artifact draft and remains
-claim-language limited until a later audit promotes any wording.
+The B69 final bounded report draft is an existing-artifact draft. B71 through
+B75 added controlled performance-measurement, paper-reference metadata,
+comparability, and measured-report boundaries. Audit-053 passed the final
+measured-comparison claim-language audit.
+
+Current status:
+
+```text
+paper references extracted as controlled metadata only
+comparability matrix condition-alignment only
+measured comparison report draft condition-alignment and non-comparability only
+no repo-vs-paper metric comparison
+no paper reproduction claim
+no repository performance claim
+```
 
 ## Measurement Workflow
 
@@ -44,6 +57,10 @@ Gu et al. Scalable Neural Decoders / Cascade
 ```
 
 Current repository artifacts do not claim to match or reproduce those papers.
+
+The current bounded smoke-scale artifacts are not directly comparable for
+metric-level paper comparison. Future protocol is required before any aligned
+reproduction or metric-level comparison protocol.
 
 ## Terms To Keep Separate
 
@@ -83,17 +100,19 @@ language is considered.
 ## Roadmap
 
 ```text
-B71 performance measurement approval gate
-Audit-049
-B72 bounded performance measurement execution
-Audit-050
-B73 paper reference extraction
-Audit-051
-B74 controlled comparability matrix
-Audit-052
-B75 measured comparison report draft
-Audit-053 final measured-comparison claim audit
+B71 performance measurement approval gate: complete / audited
+B72 bounded performance measurement execution: complete / audited
+B73 paper reference extraction: complete / audited
+B74 controlled comparability matrix: complete / audited
+B75 measured comparison report draft: complete / audited
+Audit-053 final measured-comparison claim audit: PASS
+B76 measured-comparison docs refresh
+Audit-054 measured-comparison docs refresh audit
 ```
+
+After Audit-054, the measured-comparison documentation state is refreshed and
+audited. Future work requires a new approval gate before any actual aligned
+reproduction or metric-level comparison protocol.
 
 Paper numerical results should not be copied into this repository unless a
 later task includes clear provenance and explicit approval.
