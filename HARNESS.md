@@ -96,16 +96,16 @@ This phase is not approved by the initial scaffold.
 Status:
 
 ```text
-measured-comparison pipeline audited complete through Audit-053
+repository performance pipeline audited complete through Audit-058
 ```
 
 The bounded artifact pipeline is a controlled smoke-scale workflow. It may
 create approved untracked artifacts under `artifacts/`, but it must not be
 treated as a paper reproduction, benchmark conclusion, performance conclusion,
-or model-vs-PyMatching conclusion.
+or model-vs-baseline conclusion.
 
-The current final bounded report is an existing-artifact draft. It remains a
-generated artifact, not project documentation.
+The current final bounded report, measured-comparison report, and repository
+performance report are generated artifacts, not project documentation.
 
 Measured-comparison extension workflow:
 
@@ -116,10 +116,25 @@ measured-comparison report draft
 final claim-language audit
 ```
 
-This extension is a controlled documentation and artifact boundary. It records
-paper-reference metadata and condition-alignment status only. Metric-level
-comparison remains closed, paper-result recreation is not assessed, and future
-protocol is required before any aligned comparison or reproduction protocol.
+This extension records paper-reference metadata and condition-alignment status
+only. Metric-level comparison remains closed, paper-result recreation is not
+assessed, and future protocol is required before any aligned comparison or
+reproduction protocol.
+
+Repository performance extension workflow:
+
+```text
+approval gate
+execution artifact
+summary artifact
+report draft
+claim-language audit
+```
+
+B77-B80 remain repository-internal and descriptive-only under current artifacts.
+The B78, B79, and B80 artifacts are untracked generated outputs and must not be
+committed. They do not authorize repository performance claims, model-vs-baseline
+better/worse claims, paper comparison, or paper reproduction claims.
 
 ---
 
@@ -209,6 +224,18 @@ Audit compatibility workflows may temporarily remove and recreate approved
 untracked artifacts when legacy smoke scripts require a clean artifact
 inventory. That compatibility handling is not a source-code change and must end
 with the approved artifact set restored.
+
+Inventory-sensitive smokes must run only in their expected artifact state:
+
+```text
+B80 smoke: 17-artifact state
+B79 smoke: 16-artifact state
+B78 smoke: 15-artifact state
+B77 smoke: 14-artifact state
+```
+
+`bounded_same_sample_paired_counts_smoke.py` must be treated as optional-heavy
+and run in the `ising` conda environment.
 
 Legacy noisy smoke scripts may print pre-existing diagnostic lines. Treat those
 as compatibility exceptions only when the command exits successfully and the

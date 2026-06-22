@@ -13,15 +13,22 @@ B75 added controlled performance-measurement, paper-reference metadata,
 comparability, and measured-report boundaries. Audit-053 passed the final
 measured-comparison claim-language audit.
 
+B77 through B80 added a repository performance extension under explicit gates.
+Audit-058 passed the repository performance report claim-language audit.
+
 Current status:
 
 ```text
 paper references extracted as controlled metadata only
 comparability matrix condition-alignment only
 measured comparison report draft condition-alignment and non-comparability only
+repository-internal dev-scale performance records generated under a controlled approval gate
+repository performance summary descriptive-only/no-claim
+repository performance report repository-internal descriptive observations only
 no repo-vs-paper metric comparison
 no paper reproduction claim
 no repository performance claim
+no model-vs-baseline better/worse claim
 ```
 
 ## Measurement Workflow
@@ -31,12 +38,13 @@ Performance measurement must proceed through explicit stages:
 ```text
 approval gate
 execution
+summary or report draft
 audit
-report draft
 claim-language audit
 ```
 
-No stage may skip directly from raw timing metadata to a conclusion.
+No stage may skip directly from raw timing metadata or repository-internal
+records to a conclusion.
 
 ## Paper Comparison Workflow
 
@@ -62,6 +70,23 @@ The current bounded smoke-scale artifacts are not directly comparable for
 metric-level paper comparison. Future protocol is required before any aligned
 reproduction or metric-level comparison protocol.
 
+## Repository Performance Workflow
+
+Repository performance work currently proceeds through:
+
+```text
+B77 repository performance evaluation approval gate
+B78 controlled repository performance evaluation execution
+B79 controlled repository performance summary
+B80 controlled repository performance report draft
+Audit-058 claim-language audit
+```
+
+B79 provides descriptive-only repository-internal summaries. B80 is limited to
+repository-internal descriptive observations. No repository performance claim,
+model-vs-baseline better/worse claim, paper comparison, or paper reproduction
+claim has been made.
+
 ## Terms To Keep Separate
 
 | Term | Meaning |
@@ -69,6 +94,7 @@ reproduction or metric-level comparison protocol.
 | Raw timing record | Recorded execution metadata from an approved bounded timing run. |
 | Component timing | Future approved measurement of a named component boundary. |
 | LER estimate | Bounded logical-error-rate estimate artifact with no claim-language promotion. |
+| Repository-internal descriptive record | Controlled record used for internal reporting without metric-level interpretation. |
 | Paper reference metric | Extracted metric from a cited paper with provenance. |
 | Comparability claim | A future audited statement that two measurements can be compared under stated assumptions. |
 | Reproduction claim | A future audited statement that a paper result was reproduced under compatible conditions. |
@@ -106,13 +132,22 @@ B73 paper reference extraction: complete / audited
 B74 controlled comparability matrix: complete / audited
 B75 measured comparison report draft: complete / audited
 Audit-053 final measured-comparison claim audit: PASS
-B76 measured-comparison docs refresh
-Audit-054 measured-comparison docs refresh audit
+B77 repository performance evaluation approval gate: complete / audited
+Audit-055 repository performance evaluation approval audit: PASS
+B78 controlled repository performance evaluation execution: complete / audited
+Audit-056 controlled repository performance evaluation audit: PASS
+B79 controlled repository performance summary: complete / audited
+Audit-057 controlled repository performance summary audit: PASS
+B80 controlled repository performance report draft: complete / audited
+Audit-058 repository performance report claim-language audit: PASS
+B81 repository performance docs refresh
+Audit-059 repository performance docs refresh audit
 ```
 
-After Audit-054, the measured-comparison documentation state is refreshed and
-audited. Future work requires a new approval gate before any actual aligned
-reproduction or metric-level comparison protocol.
+After Audit-059, the repository performance documentation state is refreshed
+and audited. Future presentation artifacts, tables, plots, or internal baseline
+interpretation require a new approval gate. Future paper-aligned comparison
+requires a separate paper-aligned approval gate.
 
 Paper numerical results should not be copied into this repository unless a
 later task includes clear provenance and explicit approval.

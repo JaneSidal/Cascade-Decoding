@@ -11,24 +11,31 @@ later approval gate explicitly changes scope.
 ## Current Status
 
 ```text
-measured-comparison pipeline audited complete through Audit-053
+repository performance pipeline audited complete through Audit-058
 ```
 
-Current audited HEAD:
+Current audited HEAD after B80 and Audit-058:
 
 ```text
-dc2969ac7bfcb3650645da02a738b7954785922d
+549fadb71fe3f6bddd63b0b2b244cc9a1fea4c9a
 ```
 
-The current outputs are bounded smoke-scale artifacts only. They are controlled
-repository artifacts for workflow validation, not benchmark conclusions, not
-paper reproduction, and not evidence for model-vs-PyMatching conclusions.
+The current outputs are bounded controlled artifacts only. They are repository
+artifacts for workflow validation and repository-internal descriptive records,
+not benchmark conclusions, not paper reproduction, and not evidence for
+model-vs-baseline or repo-vs-paper conclusions.
 
-Current normal status after B75 and Audit-053:
+Current normal status after B80 and Audit-058:
 
 ```text
 ?? CASCADE_DECODING_MD_SOURCE.zip
 ?? artifacts/
+```
+
+Current approved artifact inventory count:
+
+```text
+17
 ```
 
 ## Primary Interfaces
@@ -64,7 +71,7 @@ The benchmark interface and model internal interface remain separate.
 
 ## Completed Bounded Pipeline Summary
 
-The bounded implementation path from B49 through B69 established a controlled
+The bounded implementation path from B49 through B80 established a controlled
 artifact pipeline around existing smoke-scale workflows:
 
 | Range | Summary |
@@ -75,6 +82,7 @@ artifact pipeline around existing smoke-scale workflows:
 | B67-B68 | Runtime timing approval gate and raw bounded smoke-scale timing artifact. |
 | B69 | Final bounded report draft generated from existing approved artifacts only. |
 | B73-B75 | Controlled paper-reference metadata, comparability matrix, and measured-comparison report draft. |
+| B77-B80 | Repository performance approval gate, descriptive evaluation artifact, summary artifact, and report draft. |
 
 Artifact-producing milestones:
 
@@ -90,6 +98,9 @@ B69 final bounded report draft artifact
 B73 controlled paper-reference metadata artifact
 B74 controlled comparability matrix artifact
 B75 controlled measured-comparison report draft artifact
+B78 controlled repository performance evaluation artifact
+B79 controlled repository performance summary artifact
+B80 controlled repository performance report draft artifact
 ```
 
 ## Completed Audit Summary
@@ -97,16 +108,6 @@ B75 controlled measured-comparison report draft artifact
 Audit-039 through Audit-047 audited the later bounded pipeline stages, including
 training boundary gates, artifact inventory, runtime timing policy, and final
 claim-language safety.
-
-Audit-047 result:
-
-```text
-final bounded artifact pipeline audited
-```
-
-The final report remains an existing-artifact draft with bounded smoke-scale
-scope. It must not be promoted into project documentation, benchmark reporting,
-paper comparison, or claim language without a later approved audit.
 
 Measured-comparison extension status:
 
@@ -124,6 +125,27 @@ It supports controlled paper-reference metadata, condition-alignment summary,
 and non-comparability under current artifacts only. Metric-level comparison
 remains closed, paper-result recreation is not assessed, and future protocol is
 required before any aligned reproduction or metric-level comparison protocol.
+
+Repository performance extension status:
+
+```text
+B77 repository performance evaluation approval gate: complete
+Audit-055: PASS
+B78 controlled repository performance evaluation execution: complete
+Audit-056: PASS
+B79 controlled repository performance summary: complete
+Audit-057: PASS
+B80 controlled repository performance report draft: complete
+Audit-058: PASS
+```
+
+The B77-B80 repository performance pipeline is audited complete through
+Audit-058. It records repository-internal descriptive records and a
+claim-language-audited report draft under the current controlled dev-scale
+artifacts only. It does not establish a repository performance claim, a
+model-vs-baseline better/worse claim, speedup, latency, throughput, lower or
+higher LER, statistical significance, paper reproduction, or repo-vs-paper
+metric comparison.
 
 ## Artifact Policy
 
@@ -147,11 +169,15 @@ bounded smoke-scale
 controlled artifact
 existing-artifact draft
 raw timing record
+repository-internal descriptive records
+descriptive-only/no-claim
 not statistically meaningful
+no model-vs-baseline conclusion
 no model-vs-PyMatching conclusion
 no performance conclusion
 no paper-level reproduction claim
 future comparison requires comparability audit
+future presentation artifacts require an approval gate
 ```
 
 Current docs and artifacts must not state performance, speed, latency,
@@ -161,8 +187,9 @@ conclusions.
 ## Next Roadmap
 
 ```text
-B76 measured-comparison docs refresh
-Audit-054 measured-comparison docs refresh audit
+B81 repository performance docs refresh
+Audit-059 repository performance docs refresh audit
+B82 controlled repository performance presentation artifacts or equivalent approved presentation gate
 ```
 
 ## Future Work

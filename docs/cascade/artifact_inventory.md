@@ -22,10 +22,11 @@ history. Source code and documentation remain the tracked project record.
 | `artifacts/performance/` | Approved bounded performance-measurement metadata artifact. |
 | `artifacts/paper_references/` | Approved controlled paper-reference metadata artifact. |
 | `artifacts/comparability/` | Approved controlled comparability matrix artifact. |
+| `artifacts/repository_performance/` | Approved repository-internal descriptive evaluation and summary artifacts. |
 
 ## Current Allowed Files
 
-Exactly these fourteen artifact files are allowed in the measured-comparison
+Exactly these seventeen artifact files are allowed in the repository performance
 pipeline state:
 
 ```text
@@ -43,9 +44,12 @@ artifacts/performance/bounded_performance_measurement.json
 artifacts/paper_references/controlled_paper_reference_extraction.json
 artifacts/comparability/controlled_comparability_matrix.json
 artifacts/reports/measured_comparison_report_draft.md
+artifacts/repository_performance/controlled_repository_performance_evaluation.json
+artifacts/repository_performance/controlled_repository_performance_summary.json
+artifacts/reports/repository_performance_report_draft.md
 ```
 
-All fourteen files must remain untracked and uncommitted.
+All seventeen files must remain untracked and uncommitted.
 
 ## Measured-Comparison Artifact Roles
 
@@ -61,6 +65,22 @@ does not authorize metric comparison.
 measured-comparison report draft. It is untracked and limited to
 condition-alignment and non-comparability under current artifacts. It does not
 claim paper reproduction, repository performance, or paper-result recreation.
+
+## Repository Performance Artifact Roles
+
+`artifacts/repository_performance/controlled_repository_performance_evaluation.json`
+records B78 repository-internal raw/descriptive evaluation records. It is
+untracked, contains no paper comparison, and makes no performance claim.
+
+`artifacts/repository_performance/controlled_repository_performance_summary.json`
+records the B79 descriptive summary derived from B78 records. It is untracked,
+contains no paper comparison, and makes no performance claim.
+
+`artifacts/reports/repository_performance_report_draft.md` records the B80
+controlled repository performance report draft. It is untracked and limited to
+repository-internal descriptive reporting. It makes no paper comparison, no
+paper reproduction claim, and no repository performance claim. Its
+claim-language boundary is audited through Audit-058.
 
 ## Compatibility Removal And Recreation
 
@@ -86,7 +106,8 @@ extra .csv files
 extra .svg files
 extra .md files outside approved reports
 extra timing files
-extra performance files
+extra performance sidecars
+repository-performance sidecars outside approved paths
 paper-comparison sidecars
 plots outside approved paths
 tables outside approved paths
@@ -98,6 +119,9 @@ sidecars
 manifests
 backup files
 temporary files
+generated PDFs
+generated HTML files
+unapproved plot or table formats
 ```
 
 No artifact path may be staged or committed unless a later prompt explicitly

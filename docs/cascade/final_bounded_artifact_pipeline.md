@@ -3,18 +3,18 @@
 ## Status
 
 ```text
-measured-comparison pipeline audited complete through Audit-053
+repository performance pipeline audited complete through Audit-058
 ```
 
 Audited HEAD:
 
 ```text
-dc2969ac7bfcb3650645da02a738b7954785922d
+549fadb71fe3f6bddd63b0b2b244cc9a1fea4c9a
 ```
 
 The bounded pipeline validates controlled repository workflows at smoke scale.
 It does not establish paper reproduction, benchmark conclusions, performance
-conclusions, or model-vs-PyMatching conclusions.
+conclusions, or model-vs-baseline conclusions.
 
 ## Pipeline Overview
 
@@ -34,6 +34,10 @@ conclusions, or model-vs-PyMatching conclusions.
 | B73 | Controlled paper-reference metadata artifact. |
 | B74 | Controlled comparability matrix artifact. |
 | B75 | Controlled measured-comparison report draft artifact. |
+| B77 | Repository performance evaluation approval gate. |
+| B78 | Controlled repository performance evaluation artifact. |
+| B79 | Controlled repository performance summary artifact. |
+| B80 | Controlled repository performance report draft artifact. |
 
 ## Artifact-Producing Milestones
 
@@ -51,6 +55,9 @@ B69
 B73
 B74
 B75
+B78
+B79
+B80
 ```
 
 These artifacts remain untracked generated outputs under `artifacts/`.
@@ -73,15 +80,49 @@ Audit-052: PASS
 Audit-053: PASS
 ```
 
-The approved artifact count is now fourteen. The measured-comparison artifacts
-are claim-safe generated outputs and remain untracked. The current measured
-report supports only condition-alignment and non-comparability under current
-bounded smoke-scale artifacts. Metric-level comparison remains closed and
-paper-result recreation is not assessed.
+The measured-comparison artifacts are claim-safe generated outputs and remain
+untracked. The current measured report supports only condition-alignment and
+non-comparability under current bounded smoke-scale artifacts. Metric-level
+comparison remains closed and paper-result recreation is not assessed.
+
+## Repository Performance Extension
+
+The repository performance extension adds an approval gate and three controlled
+untracked artifacts:
+
+```text
+B77 approval gate:
+src/cascade_decoding/evaluation/repository_performance_evaluation_approval.py
+scripts/smoke/repository_performance_evaluation_approval_smoke.py
+
+B78 evaluation artifact:
+artifacts/repository_performance/controlled_repository_performance_evaluation.json
+
+B79 summary artifact:
+artifacts/repository_performance/controlled_repository_performance_summary.json
+
+B80 report draft artifact:
+artifacts/reports/repository_performance_report_draft.md
+```
+
+Audit status:
+
+```text
+Audit-055: PASS
+Audit-056: PASS
+Audit-057: PASS
+Audit-058: PASS
+```
+
+The approved artifact count is now seventeen. Repository performance artifacts
+are claim-safe generated outputs and remain untracked. The current report
+supports only repository-internal descriptive language under current controlled
+dev-scale artifacts. It makes no paper comparison, no paper reproduction, no
+baseline better/worse claim, and no repository performance claim.
 
 ## Audit Milestones
 
-Audit-039 through Audit-047 checked the later controlled workflow stages:
+Audit-039 through Audit-058 checked the later controlled workflow stages:
 
 | Audit range | Scope |
 | --- | --- |
@@ -90,6 +131,7 @@ Audit-039 through Audit-047 checked the later controlled workflow stages:
 | Audit-045-Audit-046 | Runtime timing approval and raw timing artifact audit. |
 | Audit-047 | Final bounded report claim-language and artifact inventory audit. |
 | Audit-051-Audit-053 | Paper-reference metadata, comparability matrix, and measured-comparison claim-language audit. |
+| Audit-055-Audit-058 | Repository performance approval, descriptive artifacts, report draft, and claim-language audit. |
 
 ## Namespace And Import Boundary
 
@@ -118,6 +160,9 @@ artifacts/performance/bounded_performance_measurement.json
 artifacts/paper_references/controlled_paper_reference_extraction.json
 artifacts/comparability/controlled_comparability_matrix.json
 artifacts/reports/measured_comparison_report_draft.md
+artifacts/repository_performance/controlled_repository_performance_evaluation.json
+artifacts/repository_performance/controlled_repository_performance_summary.json
+artifacts/reports/repository_performance_report_draft.md
 ```
 
 ## Claim-Language Constraints
@@ -129,21 +174,25 @@ bounded smoke-scale
 controlled artifact
 existing-artifact draft
 raw timing record
+repository-internal descriptive records
+descriptive-only/no-claim
 not statistically meaningful
+no model-vs-baseline conclusion
 no model-vs-PyMatching conclusion
 no performance conclusion
 no paper-level reproduction claim
 condition-alignment summary only
 non-comparability under current artifacts
+metric-level interpretation remains closed
 ```
 
-The final bounded report draft must not be described as a benchmark report,
-paper reproduction, statistical conclusion, or final project conclusion.
+The generated report drafts must not be described as benchmark reports, paper
+reproduction, statistical conclusions, or final project conclusions.
 
 ## Next Step
 
-The next official step after B76 is:
+The next official step after B81 is:
 
 ```text
-Audit-054 measured-comparison docs refresh audit
+Audit-059 repository performance docs refresh audit
 ```
