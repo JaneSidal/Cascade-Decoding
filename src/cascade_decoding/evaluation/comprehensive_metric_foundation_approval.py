@@ -8,6 +8,9 @@ from typing import Any, Final
 
 
 APPROVAL_POLICY: Final[str] = "controlled_b92m_comprehensive_metric_foundation_approval_gate"
+SCHEMA_VERSION: Final[str] = "comprehensive_metric_foundation_approval.v1"
+BATCH_ID: Final[str] = "B92M"
+NEXT_BATCH: Final[str] = "B93MI"
 APPROVAL_SCOPE: Final[str] = "repository_internal_metric_foundation_approval_only"
 METRIC_FOUNDATION_SCOPE: Final[str] = (
     "training_threshold_calibration_qec_predecoder_paper_aligned_metric_definitions"
@@ -171,7 +174,7 @@ def _metric_group(group_id: str, required_future_fields: tuple[str, ...], policy
 def _future_metric_groups() -> list[dict[str, Any]]:
     return [
         _metric_group(
-            "nn_training_metric_group",
+            "nn_training_diagnostics",
             (
                 "train_loss_per_epoch",
                 "validation_loss_per_epoch",
@@ -199,7 +202,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "If training-loss metadata is absent from existing checkpoints or artifacts, B93MI must record the absence explicitly and must not invent loss records.",
         ),
         _metric_group(
-            "threshold_sweep_metric_group",
+            "threshold_sweep_metrics",
             (
                 "threshold",
                 "failure_count",
@@ -221,7 +224,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "All threshold metrics are repository-internal descriptive-only/no-claim.",
         ),
         _metric_group(
-            "calibration_metric_group",
+            "calibration_metrics",
             (
                 "output_score_count",
                 "output_score_min",
@@ -243,7 +246,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "Calibration metrics do not establish paper comparison or performance claims.",
         ),
         _metric_group(
-            "paired_baseline_metric_group",
+            "paired_baseline_outcome_metrics",
             (
                 "both_correct_count",
                 "both_wrong_count",
@@ -259,7 +262,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "Paired metrics may describe model/baseline outcome categories but must not state better/worse conclusions.",
         ),
         _metric_group(
-            "qec_logical_metric_group",
+            "qec_logical_metric_candidates",
             (
                 "logical_failure_count",
                 "logical_match_count",
@@ -277,7 +280,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "LER/per-round/per-cycle fields are candidate metric records only unless a later paper-comparison protocol approves their use.",
         ),
         _metric_group(
-            "predecoder_syndrome_metric_group",
+            "predecoder_syndrome_metrics",
             (
                 "input_syndrome_weight",
                 "input_syndrome_density",
@@ -292,7 +295,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "If residual syndrome or correction tensors are unavailable, B93MI must record metric-input absence explicitly and must not invent pre-decoder metrics.",
         ),
         _metric_group(
-            "predecoder_plus_global_decoder_metric_group",
+            "predecoder_plus_global_decoder_metrics",
             (
                 "raw_pymatching_failure_count_if_available",
                 "predecoder_plus_pymatching_failure_count_if_available",
@@ -308,7 +311,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "Combined decoder metrics remain repository-internal descriptive-only and are not paper-comparable unless later approved.",
         ),
         _metric_group(
-            "runtime_normalization_metric_group",
+            "runtime_normalization_metrics",
             (
                 "elapsed_time_ns",
                 "elapsed_time_per_shot_ns",
@@ -322,7 +325,7 @@ def _future_metric_groups() -> list[dict[str, Any]]:
             "Runtime metrics must not claim speedup, latency advantage, throughput advantage, or benchmark superiority.",
         ),
         _metric_group(
-            "paper_aligned_metric_definition_group",
+            "paper_aligned_metric_definitions",
             (
                 "chamberland_alignment_metric_candidates",
                 "gu_alignment_metric_candidates",
@@ -333,6 +336,19 @@ def _future_metric_groups() -> list[dict[str, Any]]:
                 "paper_reproduction_status",
             ),
             "Paper-aligned metric records are definition/alignment candidates only. No paper outcome values may be used in B92M or B93MI.",
+        ),
+        _metric_group(
+            "b93mi_report_table_schema",
+            (
+                "summary_json_schema",
+                "diagnostic_report_draft_schema",
+                "diagnostic_summary_table_schema",
+                "metric_availability_matrix_schema",
+                "missing_input_records_schema",
+                "provenance_records_schema",
+                "no_claim_status_schema",
+            ),
+            "B92M approves only future B93MI repository-internal schema definitions; it creates no artifacts and opens no claims.",
         ),
     ]
 
@@ -361,6 +377,24 @@ def get_comprehensive_metric_foundation_approval_metadata() -> dict[str, Any]:
     """Return fixed B92M approval metadata without side effects."""
 
     return {
+        "schema_version": SCHEMA_VERSION,
+        "version": SCHEMA_VERSION,
+        "batch_id": BATCH_ID,
+        "next_batch": NEXT_BATCH,
+        "approval_only": True,
+        "artifacts_created": False,
+        "diagnostics_executed": False,
+        "checkpoint_loaded": False,
+        "d7_execution_opened": False,
+        "paper_comparison_opened": False,
+        "paper_outcome_values_used": False,
+        "training_opened": False,
+        "checkpoint_modification_opened": False,
+        "repository_performance_claim_opened": False,
+        "model_vs_baseline_better_worse_claim_opened": False,
+        "statistical_significance_claim_opened": False,
+        "speed_latency_throughput_claim_opened": False,
+        "lower_higher_ler_claim_opened": False,
         "approval_policy": APPROVAL_POLICY,
         "approval_scope": APPROVAL_SCOPE,
         "metric_foundation_scope": METRIC_FOUNDATION_SCOPE,
@@ -403,6 +437,27 @@ def validate_comprehensive_metric_foundation_approval_metadata(metadata: dict[st
 
     expected = get_comprehensive_metric_foundation_approval_metadata()
     _require(metadata, expected, "B92M approval metadata")
+    _require(metadata["schema_version"], SCHEMA_VERSION, "schema version")
+    _require(metadata["version"], SCHEMA_VERSION, "version")
+    _require(metadata["batch_id"], BATCH_ID, "batch id")
+    _require(metadata["next_batch"], NEXT_BATCH, "next batch")
+    for closed_flag in (
+        "artifacts_created",
+        "diagnostics_executed",
+        "checkpoint_loaded",
+        "d7_execution_opened",
+        "paper_comparison_opened",
+        "paper_outcome_values_used",
+        "training_opened",
+        "checkpoint_modification_opened",
+        "repository_performance_claim_opened",
+        "model_vs_baseline_better_worse_claim_opened",
+        "statistical_significance_claim_opened",
+        "speed_latency_throughput_claim_opened",
+        "lower_higher_ler_claim_opened",
+    ):
+        _require(metadata[closed_flag], False, closed_flag)
+    _require(metadata["approval_only"], True, "approval-only flag")
     _require(metadata["paper_comparison_scope"], "closed", "paper comparison scope")
     _require(metadata["paper_reproduction_scope"], "closed", "paper reproduction scope")
     _require(metadata["future_paper_outcome_value_usage"], "forbidden", "paper outcome usage")
@@ -424,24 +479,26 @@ def validate_comprehensive_metric_foundation_approval_metadata(metadata: dict[st
     _require(
         group_ids,
         [
-            "nn_training_metric_group",
-            "threshold_sweep_metric_group",
-            "calibration_metric_group",
-            "paired_baseline_metric_group",
-            "qec_logical_metric_group",
-            "predecoder_syndrome_metric_group",
-            "predecoder_plus_global_decoder_metric_group",
-            "runtime_normalization_metric_group",
-            "paper_aligned_metric_definition_group",
+            "nn_training_diagnostics",
+            "threshold_sweep_metrics",
+            "calibration_metrics",
+            "paired_baseline_outcome_metrics",
+            "qec_logical_metric_candidates",
+            "predecoder_syndrome_metrics",
+            "predecoder_plus_global_decoder_metrics",
+            "runtime_normalization_metrics",
+            "paper_aligned_metric_definitions",
+            "b93mi_report_table_schema",
         ],
         "future metric groups",
     )
+    if len(group_ids) != len(set(group_ids)) or any(not group_id for group_id in group_ids):
+        raise ValueError("future metric group ids must be unique and non-empty")
     for forbidden_action in FUTURE_FORBIDDEN_ACTIONS:
         if forbidden_action not in metadata["future_forbidden_actions"]:
             raise ValueError(f"missing forbidden future action: {forbidden_action}")
     text = repr(metadata).lower()
     for forbidden in (
-        "paper_comparison_open",
         "paper_reproduction_open",
         "paper_outcome_values_allowed",
         "arbitrary_case_grid",
@@ -453,7 +510,21 @@ def validate_comprehensive_metric_foundation_approval_metadata(metadata: dict[st
             raise ValueError(f"forbidden B92M metadata text: {forbidden}")
 
 
+def build_comprehensive_metric_foundation_approval() -> dict[str, Any]:
+    """Return fixed B92M approval metadata without side effects."""
+
+    return get_comprehensive_metric_foundation_approval_metadata()
+
+
+def validate_comprehensive_metric_foundation_approval(metadata: dict[str, Any]) -> None:
+    """Validate fixed B92M approval metadata."""
+
+    validate_comprehensive_metric_foundation_approval_metadata(metadata)
+
+
 __all__ = [
+    "build_comprehensive_metric_foundation_approval",
     "get_comprehensive_metric_foundation_approval_metadata",
+    "validate_comprehensive_metric_foundation_approval",
     "validate_comprehensive_metric_foundation_approval_metadata",
 ]
