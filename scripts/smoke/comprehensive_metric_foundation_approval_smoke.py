@@ -66,6 +66,13 @@ _REQUIRED_FORBIDDEN_ACTIONS = (
     "claim_speedup_latency_throughput_advantage",
     "claim_lower_higher_ler",
 )
+_REQUIRED_MISSING_DATA_STATUS_LABELS = {
+    "unavailable",
+    "not_applicable",
+    "unsupported",
+    "invalid_input",
+    "not_executed",
+}
 
 
 def _artifact_inventory_count() -> int:
@@ -123,6 +130,17 @@ def _validate_contract(metadata: dict) -> None:
     assert metadata["future_paper_comparison_policy"] == "closed_no_paper_result_comparison"
     assert metadata["paper_comparison_scope"] == "closed"
     assert metadata["future_paper_outcome_value_usage"] == "forbidden"
+    labels = set(metadata["missing_data_policy"]["required_status_labels"])
+    assert _REQUIRED_MISSING_DATA_STATUS_LABELS <= labels
+    assert metadata["missing_data_policy"]["fabrication_policy"] == "never_fabricate_missing_values"
+    assert (
+        metadata["missing_data_policy"]["missing_input_record_policy"]
+        == "record_missing_inputs_explicitly_with_reason"
+    )
+    assert (
+        metadata["missing_data_policy"]["availability_flag_policy"]
+        == "include_metric_availability_flags_for_each_major_group"
+    )
 
 
 def main() -> int:

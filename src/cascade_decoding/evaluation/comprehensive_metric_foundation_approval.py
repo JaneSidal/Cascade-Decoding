@@ -37,6 +37,13 @@ FUTURE_CHECKPOINT_DESERIALIZATION: Final[str] = "allowed_only_in_b93mi_target_en
 FUTURE_TRAINING_LOSS_AVAILABILITY_POLICY: Final[str] = (
     "record_available_training_loss_metadata_or_record_missing_metric_input_without_invention"
 )
+MISSING_DATA_STATUS_LABELS: Final[tuple[str, ...]] = (
+    "unavailable",
+    "not_applicable",
+    "unsupported",
+    "invalid_input",
+    "not_executed",
+)
 FUTURE_SOURCE_ARTIFACT_PATHS: Final[tuple[str, ...]] = (
     "artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_evaluation.json",
     "artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_summary.json",
@@ -373,6 +380,18 @@ def _paper_aligned_metric_candidates() -> dict[str, list[str]]:
     }
 
 
+def _missing_data_policy() -> dict[str, Any]:
+    return {
+        "required_status_labels": list(MISSING_DATA_STATUS_LABELS),
+        "fabrication_policy": "never_fabricate_missing_values",
+        "missing_input_record_policy": "record_missing_inputs_explicitly_with_reason",
+        "status_distinction_policy": (
+            "distinguish_unavailable_not_applicable_unsupported_invalid_input_not_executed_where_practical"
+        ),
+        "availability_flag_policy": "include_metric_availability_flags_for_each_major_group",
+    }
+
+
 def get_comprehensive_metric_foundation_approval_metadata() -> dict[str, Any]:
     """Return fixed B92M approval metadata without side effects."""
 
@@ -416,6 +435,7 @@ def get_comprehensive_metric_foundation_approval_metadata() -> dict[str, Any]:
         "future_checkpoint_policy": FUTURE_CHECKPOINT_POLICY,
         "future_checkpoint_deserialization": FUTURE_CHECKPOINT_DESERIALIZATION,
         "future_training_loss_availability_policy": FUTURE_TRAINING_LOSS_AVAILABILITY_POLICY,
+        "missing_data_policy": _missing_data_policy(),
         "future_generated_artifact_paths": list(FUTURE_GENERATED_ARTIFACT_PATHS),
         "future_diagnostic_cases": _future_diagnostic_cases(),
         "future_threshold_grid": list(FUTURE_THRESHOLD_GRID),
@@ -494,6 +514,26 @@ def validate_comprehensive_metric_foundation_approval_metadata(metadata: dict[st
     )
     if len(group_ids) != len(set(group_ids)) or any(not group_id for group_id in group_ids):
         raise ValueError("future metric group ids must be unique and non-empty")
+    missing_data_policy = metadata["missing_data_policy"]
+    labels = set(missing_data_policy["required_status_labels"])
+    missing_status_labels = sorted(set(MISSING_DATA_STATUS_LABELS) - labels)
+    if missing_status_labels:
+        raise ValueError(f"missing data policy labels are absent: {missing_status_labels}")
+    _require(
+        missing_data_policy["fabrication_policy"],
+        "never_fabricate_missing_values",
+        "missing data fabrication policy",
+    )
+    _require(
+        missing_data_policy["missing_input_record_policy"],
+        "record_missing_inputs_explicitly_with_reason",
+        "missing input record policy",
+    )
+    _require(
+        missing_data_policy["availability_flag_policy"],
+        "include_metric_availability_flags_for_each_major_group",
+        "availability flag policy",
+    )
     for forbidden_action in FUTURE_FORBIDDEN_ACTIONS:
         if forbidden_action not in metadata["future_forbidden_actions"]:
             raise ValueError(f"missing forbidden future action: {forbidden_action}")
