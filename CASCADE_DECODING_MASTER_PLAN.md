@@ -11,13 +11,13 @@ later approval gate explicitly changes scope.
 ## Current Status
 
 ```text
-repository performance pipeline audited complete through Audit-058
+internal baseline interpretation pipeline audited complete through Audit-063
 ```
 
-Current audited HEAD after B80 and Audit-058:
+Current audited HEAD after B85 and Audit-063:
 
 ```text
-549fadb71fe3f6bddd63b0b2b244cc9a1fea4c9a
+7257b4ec492b2279bc5df1502c4cc0e438de4114
 ```
 
 The current outputs are bounded controlled artifacts only. They are repository
@@ -25,7 +25,7 @@ artifacts for workflow validation and repository-internal descriptive records,
 not benchmark conclusions, not paper reproduction, and not evidence for
 model-vs-baseline or repo-vs-paper conclusions.
 
-Current normal status after B80 and Audit-058:
+Current normal status after B85 and Audit-063:
 
 ```text
 ?? CASCADE_DECODING_MD_SOURCE.zip
@@ -35,7 +35,7 @@ Current normal status after B80 and Audit-058:
 Current approved artifact inventory count:
 
 ```text
-17
+22
 ```
 
 ## Primary Interfaces
@@ -83,6 +83,7 @@ artifact pipeline around existing smoke-scale workflows:
 | B69 | Final bounded report draft generated from existing approved artifacts only. |
 | B73-B75 | Controlled paper-reference metadata, comparability matrix, and measured-comparison report draft. |
 | B77-B80 | Repository performance approval gate, descriptive evaluation artifact, summary artifact, and report draft. |
+| B83-B85 | Internal baseline interpretation approval gate, interpretation artifact, and report draft. |
 
 Artifact-producing milestones:
 
@@ -101,6 +102,8 @@ B75 controlled measured-comparison report draft artifact
 B78 controlled repository performance evaluation artifact
 B79 controlled repository performance summary artifact
 B80 controlled repository performance report draft artifact
+B84 controlled internal baseline interpretation artifact
+B85 controlled internal baseline interpretation report draft artifact
 ```
 
 ## Completed Audit Summary
@@ -143,9 +146,27 @@ The B77-B80 repository performance pipeline is audited complete through
 Audit-058. It records repository-internal descriptive records and a
 claim-language-audited report draft under the current controlled dev-scale
 artifacts only. It does not establish a repository performance claim, a
-model-vs-baseline better/worse claim, speedup, latency, throughput, lower or
-higher LER, statistical significance, paper reproduction, or repo-vs-paper
+model-vs-baseline better/worse claim, speedup, latency, throughput, LER
+direction, statistical significance, paper reproduction, or repo-vs-paper
 metric comparison.
+
+Internal baseline interpretation extension status:
+
+```text
+B83 internal baseline interpretation approval gate: complete
+Audit-061: PASS
+B84 controlled internal baseline interpretation artifact: complete
+Audit-062: PASS
+B85 controlled internal baseline interpretation report draft: complete
+Audit-063: PASS
+```
+
+The B83-B85 internal baseline interpretation pipeline is audited complete
+through Audit-063. It records repository-internal descriptive-only/no-claim
+interpretation artifacts and a claim-language-audited report draft. It does not
+establish a repository performance claim, a preferential decoder conclusion, a
+model-vs-baseline better/worse claim, statistical significance, paper
+comparison, or paper reproduction.
 
 ## Artifact Policy
 
@@ -187,9 +208,8 @@ conclusions.
 ## Next Roadmap
 
 ```text
-B81 repository performance docs refresh
-Audit-059 repository performance docs refresh audit
-B82 controlled repository performance presentation artifacts or equivalent approved presentation gate
+Audit-064 internal baseline interpretation docs refresh audit
+larger-scale benchmark planning or paper-aligned comparison approval gate
 ```
 
 ## Future Work

@@ -96,7 +96,7 @@ This phase is not approved by the initial scaffold.
 Status:
 
 ```text
-repository performance pipeline audited complete through Audit-058
+internal baseline interpretation pipeline audited complete through Audit-063
 ```
 
 The bounded artifact pipeline is a controlled smoke-scale workflow. It may
@@ -135,6 +135,21 @@ B77-B80 remain repository-internal and descriptive-only under current artifacts.
 The B78, B79, and B80 artifacts are untracked generated outputs and must not be
 committed. They do not authorize repository performance claims, model-vs-baseline
 better/worse claims, paper comparison, or paper reproduction claims.
+
+Internal baseline interpretation workflow:
+
+```text
+approval
+interpretation artifact
+interpretation report
+claim-language audit
+```
+
+B83, B84, and B85 remain repository-internal and descriptive-only/no-claim. The
+B84 and B85 artifacts are untracked generated outputs and must not be committed.
+They do not authorize repository performance claims, model-vs-baseline
+better/worse claims, statistical significance claims, paper comparison, or paper
+reproduction claims.
 
 ---
 
@@ -201,7 +216,7 @@ CASCADE_DECODING_MD_SOURCE.zip
 
 Docs batches that change Markdown must regenerate
 `CASCADE_DECODING_MD_SOURCE.zip` after the docs commit. The regenerated zip must
-remain untracked and uncommitted.
+remain untracked and uncommitted. Docs commits come before zip regeneration.
 
 Docs-batch order:
 
@@ -218,7 +233,7 @@ leave artifacts/ and zip untracked
 ## Audit And Implementation Separation
 
 Implementation batches may modify only the files explicitly authorized by the
-prompt. Audit tasks must not modify tracked files or commit.
+prompt. Audit-only tasks must not modify tracked files or commit.
 
 Audit compatibility workflows may temporarily remove and recreate approved
 untracked artifacts when legacy smoke scripts require a clean artifact
@@ -228,6 +243,9 @@ with the approved artifact set restored.
 Inventory-sensitive smokes must run only in their expected artifact state:
 
 ```text
+B85 smoke: 22-artifact state
+B84 smoke: 21-artifact state
+B82 smoke: 20-artifact state
 B80 smoke: 17-artifact state
 B79 smoke: 16-artifact state
 B78 smoke: 15-artifact state

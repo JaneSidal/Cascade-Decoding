@@ -16,6 +16,11 @@ measured-comparison claim-language audit.
 B77 through B80 added a repository performance extension under explicit gates.
 Audit-058 passed the repository performance report claim-language audit.
 
+
+B83 through B85 added a repository-internal internal baseline interpretation
+pipeline under explicit gates. Audit-063 passed the internal baseline
+interpretation report claim-language audit.
+
 Current status:
 
 ```text
@@ -25,10 +30,13 @@ measured comparison report draft condition-alignment and non-comparability only
 repository-internal dev-scale performance records generated under a controlled approval gate
 repository performance summary descriptive-only/no-claim
 repository performance report repository-internal descriptive observations only
+internal baseline interpretation repository-internal descriptive-only/no-claim
 no repo-vs-paper metric comparison
 no paper reproduction claim
 no repository performance claim
+no preferential decoder conclusion
 no model-vs-baseline better/worse claim
+no statistical significance claim
 ```
 
 ## Measurement Workflow
@@ -87,6 +95,22 @@ repository-internal descriptive observations. No repository performance claim,
 model-vs-baseline better/worse claim, paper comparison, or paper reproduction
 claim has been made.
 
+
+## Internal Baseline Interpretation Workflow
+
+Internal baseline interpretation proceeds through:
+
+```text
+B83 internal baseline interpretation approval gate
+B84 controlled internal baseline interpretation artifact
+B85 controlled internal baseline interpretation report draft
+Audit-063 claim-language audit
+```
+
+This pipeline is repository-internal and descriptive-only/no-claim. No
+preferential decoder conclusion, statistical significance, repository
+performance claim, paper comparison, or paper reproduction has been established.
+
 ## Terms To Keep Separate
 
 | Term | Meaning |
@@ -140,14 +164,20 @@ B79 controlled repository performance summary: complete / audited
 Audit-057 controlled repository performance summary audit: PASS
 B80 controlled repository performance report draft: complete / audited
 Audit-058 repository performance report claim-language audit: PASS
-B81 repository performance docs refresh
-Audit-059 repository performance docs refresh audit
+B83 internal baseline interpretation approval gate: complete / audited
+Audit-061 internal baseline interpretation approval audit: PASS
+B84 controlled internal baseline interpretation artifact: complete / audited
+Audit-062 internal baseline interpretation artifact audit: PASS
+B85 controlled internal baseline interpretation report draft: complete / audited
+Audit-063 internal baseline interpretation claim-language audit: PASS
+B86 internal baseline interpretation docs refresh
+Audit-064 internal baseline interpretation docs refresh audit
 ```
 
-After Audit-059, the repository performance documentation state is refreshed
-and audited. Future presentation artifacts, tables, plots, or internal baseline
-interpretation require a new approval gate. Future paper-aligned comparison
-requires a separate paper-aligned approval gate.
+After Audit-064, the internal baseline interpretation documentation state is
+refreshed and audited. Future work may proceed to larger-scale benchmark
+planning or a paper-aligned comparison approval gate, but only under a separate
+approval gate and claim-language audit.
 
 Paper numerical results should not be copied into this repository unless a
 later task includes clear provenance and explicit approval.

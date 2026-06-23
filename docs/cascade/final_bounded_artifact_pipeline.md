@@ -3,13 +3,13 @@
 ## Status
 
 ```text
-repository performance pipeline audited complete through Audit-058
+internal baseline interpretation pipeline audited complete through Audit-063
 ```
 
 Audited HEAD:
 
 ```text
-549fadb71fe3f6bddd63b0b2b244cc9a1fea4c9a
+7257b4ec492b2279bc5df1502c4cc0e438de4114
 ```
 
 The bounded pipeline validates controlled repository workflows at smoke scale.
@@ -38,6 +38,9 @@ conclusions, or model-vs-baseline conclusions.
 | B78 | Controlled repository performance evaluation artifact. |
 | B79 | Controlled repository performance summary artifact. |
 | B80 | Controlled repository performance report draft artifact. |
+| B83 | Internal baseline interpretation approval gate. |
+| B84 | Controlled internal baseline interpretation artifact. |
+| B85 | Controlled internal baseline interpretation report draft artifact. |
 
 ## Artifact-Producing Milestones
 
@@ -58,6 +61,8 @@ B75
 B78
 B79
 B80
+B84
+B85
 ```
 
 These artifacts remain untracked generated outputs under `artifacts/`.
@@ -87,8 +92,8 @@ comparison remains closed and paper-result recreation is not assessed.
 
 ## Repository Performance Extension
 
-The repository performance extension adds an approval gate and three controlled
-untracked artifacts:
+The repository performance extension adds an approval gate, repository-internal
+descriptive artifacts, a report draft, and neutral presentation artifacts:
 
 ```text
 B77 approval gate:
@@ -103,6 +108,11 @@ artifacts/repository_performance/controlled_repository_performance_summary.json
 
 B80 report draft artifact:
 artifacts/reports/repository_performance_report_draft.md
+
+B82 presentation artifacts:
+artifacts/tables/repository_performance_descriptive_table.csv
+artifacts/plots/repository_performance_descriptive_plot.svg
+artifacts/reports/repository_performance_presentation_note.md
 ```
 
 Audit status:
@@ -120,6 +130,31 @@ supports only repository-internal descriptive language under current controlled
 dev-scale artifacts. It makes no paper comparison, no paper reproduction, no
 baseline better/worse claim, and no repository performance claim.
 
+## Internal Baseline Interpretation Extension
+
+The internal baseline interpretation extension adds an approval gate and two
+controlled untracked artifacts:
+
+```text
+B83 approval gate
+B84 artifacts/repository_performance/internal_baseline_interpretation.json
+B85 artifacts/reports/internal_baseline_interpretation_report_draft.md
+```
+
+Audit status:
+
+```text
+Audit-061: PASS
+Audit-062: PASS
+Audit-063: PASS
+```
+
+The approved artifact count is now twenty-two. Internal baseline interpretation
+artifacts are repository-internal descriptive-only/no-claim generated outputs
+and remain untracked. They make no repository performance claim, no
+model-vs-baseline better/worse claim, no statistical significance claim, no
+paper comparison, and no paper reproduction claim.
+
 ## Audit Milestones
 
 Audit-039 through Audit-058 checked the later controlled workflow stages:
@@ -132,6 +167,7 @@ Audit-039 through Audit-058 checked the later controlled workflow stages:
 | Audit-047 | Final bounded report claim-language and artifact inventory audit. |
 | Audit-051-Audit-053 | Paper-reference metadata, comparability matrix, and measured-comparison claim-language audit. |
 | Audit-055-Audit-058 | Repository performance approval, descriptive artifacts, report draft, and claim-language audit. |
+| Audit-061-Audit-063 | Internal baseline interpretation approval, artifact, report draft, and claim-language audit. |
 
 ## Namespace And Import Boundary
 
@@ -163,6 +199,11 @@ artifacts/reports/measured_comparison_report_draft.md
 artifacts/repository_performance/controlled_repository_performance_evaluation.json
 artifacts/repository_performance/controlled_repository_performance_summary.json
 artifacts/reports/repository_performance_report_draft.md
+artifacts/tables/repository_performance_descriptive_table.csv
+artifacts/plots/repository_performance_descriptive_plot.svg
+artifacts/reports/repository_performance_presentation_note.md
+artifacts/repository_performance/internal_baseline_interpretation.json
+artifacts/reports/internal_baseline_interpretation_report_draft.md
 ```
 
 ## Claim-Language Constraints
@@ -191,8 +232,8 @@ reproduction, statistical conclusions, or final project conclusions.
 
 ## Next Step
 
-The next official step after B81 is:
+The next official step after B86 is:
 
 ```text
-Audit-059 repository performance docs refresh audit
+Audit-064 internal baseline interpretation docs refresh audit
 ```

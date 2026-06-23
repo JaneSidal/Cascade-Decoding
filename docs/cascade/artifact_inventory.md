@@ -26,8 +26,8 @@ history. Source code and documentation remain the tracked project record.
 
 ## Current Allowed Files
 
-Exactly these seventeen artifact files are allowed in the repository performance
-pipeline state:
+Exactly these twenty-two artifact files are allowed in the internal baseline
+interpretation pipeline state:
 
 ```text
 artifacts/checkpoints/checkpoint_bounded_smoke_handoff.pt
@@ -47,9 +47,14 @@ artifacts/reports/measured_comparison_report_draft.md
 artifacts/repository_performance/controlled_repository_performance_evaluation.json
 artifacts/repository_performance/controlled_repository_performance_summary.json
 artifacts/reports/repository_performance_report_draft.md
+artifacts/tables/repository_performance_descriptive_table.csv
+artifacts/plots/repository_performance_descriptive_plot.svg
+artifacts/reports/repository_performance_presentation_note.md
+artifacts/repository_performance/internal_baseline_interpretation.json
+artifacts/reports/internal_baseline_interpretation_report_draft.md
 ```
 
-All seventeen files must remain untracked and uncommitted.
+All twenty-two files must remain untracked and uncommitted.
 
 ## Measured-Comparison Artifact Roles
 
@@ -81,6 +86,14 @@ controlled repository performance report draft. It is untracked and limited to
 repository-internal descriptive reporting. It makes no paper comparison, no
 paper reproduction claim, and no repository performance claim. Its
 claim-language boundary is audited through Audit-058.
+
+`artifacts/repository_performance/internal_baseline_interpretation.json` records
+the B84 interpretation artifact. It is repository-internal, descriptive-only,
+untracked, and makes no performance claim or better/worse claim.
+
+`artifacts/reports/internal_baseline_interpretation_report_draft.md` records the
+B85 interpretation report. It is repository-internal, descriptive-only,
+untracked, and claim-language audited through Audit-063.
 
 ## Compatibility Removal And Recreation
 
