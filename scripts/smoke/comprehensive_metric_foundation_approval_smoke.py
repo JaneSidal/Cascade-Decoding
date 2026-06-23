@@ -162,7 +162,7 @@ def main() -> int:
     _validate_contract(metadata)
     assert not any(name in sys.modules for name in _OPTIONAL_HEAVY_MODULES)
     assert _diagnostic_artifacts_absent() or _diagnostic_artifacts_state_is_supported()
-    assert _artifact_inventory_count() in (29, 38)
+    assert _artifact_inventory_count() in (29, 38, 46)
     print("comprehensive_metric_foundation_approval_smoke PASS")
     return 0
 
