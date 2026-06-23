@@ -2,8 +2,8 @@
 
 ## Purpose
 
-`artifacts/` is untracked generated output storage for controlled smoke-scale
-workflow artifacts.
+`artifacts/` is untracked generated output storage for controlled workflow
+artifacts.
 
 Artifacts are not committed because they are generated outputs, can be
 environment-specific, and are governed by approval gates rather than source
@@ -18,16 +18,17 @@ history. Source code and documentation remain the tracked project record.
 | `artifacts/tables/` | Approved neutral CSV presentation tables. |
 | `artifacts/plots/` | Approved neutral SVG presentation plots. |
 | `artifacts/timing/` | Approved raw timing records. |
-| `artifacts/reports/` | Approved generated report drafts. |
+| `artifacts/reports/` | Approved generated report drafts and presentation notes. |
 | `artifacts/performance/` | Approved bounded performance-measurement metadata artifact. |
 | `artifacts/paper_references/` | Approved controlled paper-reference metadata artifact. |
 | `artifacts/comparability/` | Approved controlled comparability matrix artifact. |
 | `artifacts/repository_performance/` | Approved repository-internal descriptive evaluation and summary artifacts. |
+| `artifacts/larger_scale_benchmark/` | Approved repository-internal larger-scale benchmark descriptive artifacts. |
 
 ## Current Allowed Files
 
-Exactly these twenty-two artifact files are allowed in the internal baseline
-interpretation pipeline state:
+Exactly these twenty-eight artifact files are allowed in the larger-scale
+benchmark track state:
 
 ```text
 artifacts/checkpoints/checkpoint_bounded_smoke_handoff.pt
@@ -52,9 +53,15 @@ artifacts/plots/repository_performance_descriptive_plot.svg
 artifacts/reports/repository_performance_presentation_note.md
 artifacts/repository_performance/internal_baseline_interpretation.json
 artifacts/reports/internal_baseline_interpretation_report_draft.md
+artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_evaluation.json
+artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_summary.json
+artifacts/reports/larger_scale_benchmark_report_draft.md
+artifacts/tables/larger_scale_benchmark_descriptive_table.csv
+artifacts/plots/larger_scale_benchmark_descriptive_plot.svg
+artifacts/reports/larger_scale_benchmark_presentation_note.md
 ```
 
-All twenty-two files must remain untracked and uncommitted.
+All twenty-eight files must remain untracked and uncommitted.
 
 ## Measured-Comparison Artifact Roles
 
@@ -95,6 +102,33 @@ untracked, and makes no performance claim or better/worse claim.
 B85 interpretation report. It is repository-internal, descriptive-only,
 untracked, and claim-language audited through Audit-063.
 
+## Larger-Scale Benchmark Artifact Roles
+
+`artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_evaluation.json`
+records the B88 execution artifact for the repository-internal larger-scale
+descriptive benchmark. It is untracked and audited by Audit-066. It makes no
+performance claim, no better/worse claim, and no paper comparison.
+
+`artifacts/larger_scale_benchmark/controlled_larger_scale_benchmark_summary.json`
+records the B89I summary artifact. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-067I.
+
+`artifacts/reports/larger_scale_benchmark_report_draft.md` records the B89I
+integrated report draft. It is repository-internal descriptive-only/no-claim,
+untracked, and claim-language audited by Audit-067I.
+
+`artifacts/tables/larger_scale_benchmark_descriptive_table.csv` records the
+B89I descriptive table. It is repository-internal descriptive-only/no-claim,
+untracked, and audited by Audit-067I.
+
+`artifacts/plots/larger_scale_benchmark_descriptive_plot.svg` records the B89I
+descriptive SVG plot. It is repository-internal descriptive-only/no-claim,
+untracked, and audited by Audit-067I.
+
+`artifacts/reports/larger_scale_benchmark_presentation_note.md` records the
+B89I safe presentation note. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-067I.
+
 ## Compatibility Removal And Recreation
 
 Some older smoke scripts assume later artifacts are absent. Audits may
@@ -107,7 +141,7 @@ restored.
 
 ## Forbidden Artifact Classes
 
-The final bounded artifact state must reject:
+The current artifact state must reject:
 
 ```text
 extra .pt files
@@ -121,6 +155,7 @@ extra .md files outside approved reports
 extra timing files
 extra performance sidecars
 repository-performance sidecars outside approved paths
+larger-scale benchmark sidecars outside approved paths
 paper-comparison sidecars
 plots outside approved paths
 tables outside approved paths

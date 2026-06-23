@@ -2,24 +2,25 @@
 
 ## Current Boundary
 
-The B68 timing artifact is a raw bounded smoke-scale timing record only.
+The B68 timing artifact is a raw bounded smoke-scale timing record only. It does
+not authorize speed, latency, throughput, benchmark, or performance claims. It
+also does not authorize model-vs-PyMatching conclusions or paper reproduction
+claims.
 
-It does not authorize speed, latency, throughput, benchmark, or performance
-claims. It also does not authorize model-vs-PyMatching conclusions or paper
-reproduction claims.
-
-The B69 final bounded report draft is an existing-artifact draft. B71 through
-B75 added controlled performance-measurement, paper-reference metadata,
-comparability, and measured-report boundaries. Audit-053 passed the final
-measured-comparison claim-language audit.
+B71 through B75 added controlled performance-measurement, paper-reference
+metadata, comparability, and measured-report boundaries. Audit-053 passed the
+final measured-comparison claim-language audit.
 
 B77 through B80 added a repository performance extension under explicit gates.
 Audit-058 passed the repository performance report claim-language audit.
 
-
 B83 through B85 added a repository-internal internal baseline interpretation
 pipeline under explicit gates. Audit-063 passed the internal baseline
 interpretation report claim-language audit.
+
+B87 through B89I added a repository-internal larger-scale benchmark track under
+explicit gates. Audit-067I passed the integrated larger-scale benchmark artifact
+claim-language audit.
 
 Current status:
 
@@ -31,12 +32,16 @@ repository-internal dev-scale performance records generated under a controlled a
 repository performance summary descriptive-only/no-claim
 repository performance report repository-internal descriptive observations only
 internal baseline interpretation repository-internal descriptive-only/no-claim
+larger-scale benchmark track repository-internal descriptive-only/no-claim
+first-stage larger-scale benchmark cases descriptive-only/no-claim
 no repo-vs-paper metric comparison
 no paper reproduction claim
 no repository performance claim
 no preferential decoder conclusion
 no model-vs-baseline better/worse claim
 no statistical significance claim
+no speedup/latency/throughput claim
+no lower/higher LER claim
 ```
 
 ## Measurement Workflow
@@ -74,9 +79,10 @@ Gu et al. Scalable Neural Decoders / Cascade
 
 Current repository artifacts do not claim to match or reproduce those papers.
 
-The current bounded smoke-scale artifacts are not directly comparable for
-metric-level paper comparison. Future protocol is required before any aligned
-reproduction or metric-level comparison protocol.
+The current bounded smoke-scale and larger-scale repository-internal artifacts
+are not established as directly comparable for metric-level paper comparison.
+Future protocol is required before any aligned reproduction or metric-level
+comparison protocol.
 
 ## Repository Performance Workflow
 
@@ -95,7 +101,6 @@ repository-internal descriptive observations. No repository performance claim,
 model-vs-baseline better/worse claim, paper comparison, or paper reproduction
 claim has been made.
 
-
 ## Internal Baseline Interpretation Workflow
 
 Internal baseline interpretation proceeds through:
@@ -111,6 +116,27 @@ This pipeline is repository-internal and descriptive-only/no-claim. No
 preferential decoder conclusion, statistical significance, repository
 performance claim, paper comparison, or paper reproduction has been established.
 
+## Larger-Scale Benchmark Workflow
+
+The larger-scale benchmark track proceeds through:
+
+```text
+B87 larger-scale benchmark approval gate: complete / audited
+Audit-065 larger-scale benchmark approval audit: PASS
+B88 controlled larger-scale benchmark execution: complete / audited
+Audit-066 larger-scale benchmark execution audit: PASS
+B89I integrated larger-scale benchmark artifacts: complete / audited
+Audit-067I integrated larger-scale benchmark artifacts audit: PASS
+```
+
+The larger-scale benchmark track is repository-internal. The first-stage
+larger-scale benchmark cases were descriptive-only/no-claim. No repository
+performance claim is established. No preferential decoder conclusion is
+established. No model-vs-baseline better/worse claim is established. No
+statistical significance is established. No speedup/latency/throughput claim is
+established. No lower/higher LER claim is established. No paper comparison is
+established. No paper reproduction is established.
+
 ## Terms To Keep Separate
 
 | Term | Meaning |
@@ -119,6 +145,7 @@ performance claim, paper comparison, or paper reproduction has been established.
 | Component timing | Future approved measurement of a named component boundary. |
 | LER estimate | Bounded logical-error-rate estimate artifact with no claim-language promotion. |
 | Repository-internal descriptive record | Controlled record used for internal reporting without metric-level interpretation. |
+| Larger-scale benchmark descriptive artifact | Repository-internal descriptive-only/no-claim artifact from an approved larger-scale gate. |
 | Paper reference metric | Extracted metric from a cited paper with provenance. |
 | Comparability claim | A future audited statement that two measurements can be compared under stated assumptions. |
 | Reproduction claim | A future audited statement that a paper result was reproduced under compatible conditions. |
@@ -170,14 +197,20 @@ B84 controlled internal baseline interpretation artifact: complete / audited
 Audit-062 internal baseline interpretation artifact audit: PASS
 B85 controlled internal baseline interpretation report draft: complete / audited
 Audit-063 internal baseline interpretation claim-language audit: PASS
-B86 internal baseline interpretation docs refresh
-Audit-064 internal baseline interpretation docs refresh audit
+B87 larger-scale benchmark approval gate: complete / audited
+Audit-065 larger-scale benchmark approval audit: PASS
+B88 controlled larger-scale benchmark execution: complete / audited
+Audit-066 controlled larger-scale benchmark execution audit: PASS
+B89I integrated larger-scale benchmark artifacts: complete / audited
+Audit-067I integrated larger-scale benchmark artifacts audit: PASS
+B90 larger-scale benchmark docs refresh
+Audit-068 larger-scale benchmark docs refresh audit
 ```
 
-After Audit-064, the internal baseline interpretation documentation state is
-refreshed and audited. Future work may proceed to larger-scale benchmark
-planning or a paper-aligned comparison approval gate, but only under a separate
-approval gate and claim-language audit.
+After Audit-068, the larger-scale benchmark documentation state is refreshed and
+audited. Future work may proceed to a d=7 larger-scale benchmark approval gate,
+larger shots or expanded seeds only through a new approval gate, or a
+paper-aligned comparison approval gate only after explicit approval.
 
 Paper numerical results should not be copied into this repository unless a
 later task includes clear provenance and explicit approval.

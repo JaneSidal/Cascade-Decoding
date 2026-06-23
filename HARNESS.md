@@ -96,16 +96,17 @@ This phase is not approved by the initial scaffold.
 Status:
 
 ```text
-internal baseline interpretation pipeline audited complete through Audit-063
+larger-scale benchmark track audited complete through Audit-067I
 ```
 
-The bounded artifact pipeline is a controlled smoke-scale workflow. It may
-create approved untracked artifacts under `artifacts/`, but it must not be
-treated as a paper reproduction, benchmark conclusion, performance conclusion,
-or model-vs-baseline conclusion.
+The bounded artifact pipeline is a controlled workflow. It may create approved
+untracked artifacts under `artifacts/`, but it must not be treated as a paper
+reproduction, benchmark conclusion, performance conclusion, or
+model-vs-baseline conclusion.
 
-The current final bounded report, measured-comparison report, and repository
-performance report are generated artifacts, not project documentation.
+The current final bounded report, measured-comparison report, repository
+performance report, internal baseline interpretation report, and larger-scale
+benchmark report are generated artifacts, not project documentation.
 
 Measured-comparison extension workflow:
 
@@ -150,6 +151,33 @@ B84 and B85 artifacts are untracked generated outputs and must not be committed.
 They do not authorize repository performance claims, model-vs-baseline
 better/worse claims, statistical significance claims, paper comparison, or paper
 reproduction claims.
+
+Larger-scale benchmark workflow:
+
+```text
+approval gate
+controlled execution artifact
+integrated summary/report/table/plot/presentation artifacts
+claim-language audit
+docs refresh
+```
+
+B87 is approval-only and creates no artifact. B88 executes exactly the approved
+first-stage larger-scale benchmark cases and creates exactly one execution
+artifact. B89I reads only the audited B88 execution artifact and creates
+summary/report/table/plot/presentation artifacts. B87/B88/B89I artifacts remain
+untracked.
+
+Inventory-sensitive smoke guidance:
+
+```text
+B87 expects 22-artifact state
+B88 creates 23-artifact state
+B89I creates 28-artifact state
+```
+
+Docs commits come before zip regeneration. Audit-only tasks do not commit.
+Never use `git add .`, `git add -A`, or `git clean` for these workflows.
 
 ---
 
@@ -243,6 +271,9 @@ with the approved artifact set restored.
 Inventory-sensitive smokes must run only in their expected artifact state:
 
 ```text
+B89I smoke: 28-artifact state
+B88 smoke: 23-artifact state
+B87 smoke: 22-artifact state
 B85 smoke: 22-artifact state
 B84 smoke: 21-artifact state
 B82 smoke: 20-artifact state

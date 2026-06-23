@@ -11,21 +11,21 @@ later approval gate explicitly changes scope.
 ## Current Status
 
 ```text
-internal baseline interpretation pipeline audited complete through Audit-063
+larger-scale benchmark track audited complete through Audit-067I
 ```
 
-Current audited HEAD after B85 and Audit-063:
+Current audited HEAD after B89I and Audit-067I:
 
 ```text
-7257b4ec492b2279bc5df1502c4cc0e438de4114
+8eaca177a022c0ae157c690008ad39532580b077
 ```
 
-The current outputs are bounded controlled artifacts only. They are repository
-artifacts for workflow validation and repository-internal descriptive records,
-not benchmark conclusions, not paper reproduction, and not evidence for
-model-vs-baseline or repo-vs-paper conclusions.
+The current outputs are controlled repository artifacts for workflow validation
+and repository-internal descriptive records. They are not repository performance
+claims, not preferential benchmark conclusions, not paper reproduction, and not
+evidence for model-vs-baseline or repo-vs-paper conclusions.
 
-Current normal status after B85 and Audit-063:
+Current normal status after B89I and Audit-067I:
 
 ```text
 ?? CASCADE_DECODING_MD_SOURCE.zip
@@ -35,7 +35,7 @@ Current normal status after B85 and Audit-063:
 Current approved artifact inventory count:
 
 ```text
-22
+28
 ```
 
 ## Primary Interfaces
@@ -71,8 +71,8 @@ The benchmark interface and model internal interface remain separate.
 
 ## Completed Bounded Pipeline Summary
 
-The bounded implementation path from B49 through B80 established a controlled
-artifact pipeline around existing smoke-scale workflows:
+The bounded implementation path from B49 through B89I established a controlled
+artifact pipeline around existing smoke-scale and repository-internal workflows:
 
 | Range | Summary |
 | --- | --- |
@@ -84,6 +84,7 @@ artifact pipeline around existing smoke-scale workflows:
 | B73-B75 | Controlled paper-reference metadata, comparability matrix, and measured-comparison report draft. |
 | B77-B80 | Repository performance approval gate, descriptive evaluation artifact, summary artifact, and report draft. |
 | B83-B85 | Internal baseline interpretation approval gate, interpretation artifact, and report draft. |
+| B87-B89I | Larger-scale benchmark approval gate, controlled execution artifact, and integrated descriptive artifacts. |
 
 Artifact-producing milestones:
 
@@ -104,13 +105,16 @@ B79 controlled repository performance summary artifact
 B80 controlled repository performance report draft artifact
 B84 controlled internal baseline interpretation artifact
 B85 controlled internal baseline interpretation report draft artifact
+B88 controlled larger-scale benchmark execution artifact
+B89I larger-scale benchmark summary, report, table, plot, and presentation artifacts
 ```
 
 ## Completed Audit Summary
 
-Audit-039 through Audit-047 audited the later bounded pipeline stages, including
-training boundary gates, artifact inventory, runtime timing policy, and final
-claim-language safety.
+Audit-039 through Audit-067I audited the later bounded pipeline stages,
+including training boundary gates, artifact inventory, runtime timing policy,
+claim-language safety, repository-internal performance tracks, and the
+larger-scale benchmark track.
 
 Measured-comparison extension status:
 
@@ -168,6 +172,25 @@ establish a repository performance claim, a preferential decoder conclusion, a
 model-vs-baseline better/worse claim, statistical significance, paper
 comparison, or paper reproduction.
 
+Larger-scale benchmark extension status:
+
+```text
+B87 larger-scale benchmark approval gate: complete
+Audit-065: PASS
+B88 controlled larger-scale benchmark execution: complete
+Audit-066: PASS
+B89I integrated larger-scale benchmark artifacts: complete
+Audit-067I: PASS
+```
+
+The B87-B89I larger-scale benchmark track is audited complete through
+Audit-067I. It records repository-internal descriptive-only/no-claim artifacts
+from the approved first-stage larger-scale cases. It does not establish a
+repository performance claim, a preferential decoder conclusion, a
+model-vs-baseline better/worse claim, statistical significance,
+speedup/latency/throughput claims, lower/higher LER claims, paper comparison,
+or paper reproduction.
+
 ## Artifact Policy
 
 The `artifacts/` directory is generated output storage. Approved artifacts are
@@ -199,17 +222,20 @@ no performance conclusion
 no paper-level reproduction claim
 future comparison requires comparability audit
 future presentation artifacts require an approval gate
+larger-scale benchmark track audited complete through Audit-067I
 ```
 
 Current docs and artifacts must not state performance, speed, latency,
 throughput, improvement, regression, paper reproduction, or comparative
-conclusions.
+conclusions. Speedup, latency, throughput, lower/higher LER, and paper
+comparison language may appear only as closed/no-claim boundaries.
 
 ## Next Roadmap
 
 ```text
-Audit-064 internal baseline interpretation docs refresh audit
-larger-scale benchmark planning or paper-aligned comparison approval gate
+Audit-068 larger-scale benchmark docs refresh audit
+d=7 larger-scale benchmark approval gate
+or paper-aligned comparison approval gate
 ```
 
 ## Future Work
@@ -222,6 +248,6 @@ C++ backend
 CUDA backend
 Kokkos backend
 native bindings
-TensorRT or other inference acceleration
-Ising-Decoding adapter or backport
+larger shots or expanded seeds only through a new approval gate
+paper-aligned comparison only through an explicit approval gate
 ```
