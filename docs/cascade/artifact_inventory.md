@@ -24,11 +24,12 @@ history. Source code and documentation remain the tracked project record.
 | `artifacts/comparability/` | Approved controlled comparability matrix artifact. |
 | `artifacts/repository_performance/` | Approved repository-internal descriptive evaluation and summary artifacts. |
 | `artifacts/larger_scale_benchmark/` | Approved repository-internal larger-scale benchmark descriptive artifacts. |
+| `artifacts/training_diagnostics/` | Approved repository-internal bounded retraining diagnostic and interpretation artifacts. |
 
 ## Current Allowed Files
 
-Exactly these twenty-eight artifact files are allowed in the larger-scale
-benchmark track state:
+The current approved artifact inventory count is fifty-five in the bounded
+retraining diagnostics track state. The documented allowed paths include:
 
 ```text
 artifacts/checkpoints/checkpoint_bounded_smoke_handoff.pt
@@ -59,9 +60,18 @@ artifacts/reports/larger_scale_benchmark_report_draft.md
 artifacts/tables/larger_scale_benchmark_descriptive_table.csv
 artifacts/plots/larger_scale_benchmark_descriptive_plot.svg
 artifacts/reports/larger_scale_benchmark_presentation_note.md
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_history.json
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_summary.json
+artifacts/tables/bounded_retraining_curve_metrics_table.csv
+artifacts/plots/bounded_retraining_loss_curve.svg
+artifacts/plots/bounded_retraining_accuracy_curve.svg
+artifacts/plots/bounded_retraining_positive_metrics_curve.svg
+artifacts/reports/bounded_retraining_curve_diagnostic_report_draft.md
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_interpretation.json
+artifacts/reports/bounded_retraining_curve_interpretation_report.md
 ```
 
-All twenty-eight files must remain untracked and uncommitted.
+All approved inventory files must remain untracked and uncommitted.
 
 ## Measured-Comparison Artifact Roles
 
@@ -128,6 +138,56 @@ untracked, and audited by Audit-067I.
 `artifacts/reports/larger_scale_benchmark_presentation_note.md` records the
 B89I safe presentation note. It is repository-internal
 descriptive-only/no-claim, untracked, and audited by Audit-067I.
+
+## Bounded Retraining Diagnostics Artifact Roles
+
+`artifacts/training_diagnostics/controlled_bounded_retraining_curve_history.json`
+records the B97TRI bounded retraining history artifact. It is
+repository-internal descriptive-only/no-claim, untracked, audited by
+Audit-075TRI, records loss and accuracy curves as available, and makes no
+production checkpoint claim.
+
+`artifacts/training_diagnostics/controlled_bounded_retraining_curve_summary.json`
+records the B97TRI bounded retraining summary artifact. It is
+repository-internal descriptive-only/no-claim, untracked, and audited by
+Audit-075TRI.
+
+`artifacts/tables/bounded_retraining_curve_metrics_table.csv` records the
+B97TRI bounded retraining diagnostic table. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-075TRI.
+
+`artifacts/plots/bounded_retraining_loss_curve.svg` records the B97TRI
+train/validation loss curve plot. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-075TRI.
+
+`artifacts/plots/bounded_retraining_accuracy_curve.svg` records the B97TRI
+train/validation accuracy curve plot. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-075TRI.
+
+`artifacts/plots/bounded_retraining_positive_metrics_curve.svg` records the
+B97TRI positive/partial metric curve plot. It is repository-internal
+descriptive-only/no-claim, untracked, and audited by Audit-075TRI.
+
+`artifacts/reports/bounded_retraining_curve_diagnostic_report_draft.md` records
+the B97TRI bounded retraining diagnostic report draft. It is
+repository-internal descriptive-only/no-claim, untracked, and audited by
+Audit-075TRI.
+
+`artifacts/training_diagnostics/controlled_bounded_retraining_curve_interpretation.json`
+records the B98TRR bounded retraining curve interpretation artifact. It is
+repository-internal descriptive-only/no-claim, untracked, and audited by
+Audit-076TRR.
+
+`artifacts/reports/bounded_retraining_curve_interpretation_report.md` records
+the B98TRR bounded retraining curve interpretation report. It is
+repository-internal descriptive-only/no-claim, untracked, and audited by
+Audit-076TRR.
+
+The optional debug checkpoint remains absent:
+
+```text
+artifacts/checkpoints/checkpoint_bounded_retraining_debug.pt
+```
 
 ## Compatibility Removal And Recreation
 

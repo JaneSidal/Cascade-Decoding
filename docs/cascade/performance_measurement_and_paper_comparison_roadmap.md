@@ -22,6 +22,10 @@ B87 through B89I added a repository-internal larger-scale benchmark track under
 explicit gates. Audit-067I passed the integrated larger-scale benchmark artifact
 claim-language audit.
 
+B96TR through B98TRR added a repository-internal bounded retraining diagnostics
+track under explicit gates. Audit-076TRR passed the bounded retraining curve
+interpretation report audit.
+
 Current status:
 
 ```text
@@ -34,6 +38,11 @@ repository performance report repository-internal descriptive observations only
 internal baseline interpretation repository-internal descriptive-only/no-claim
 larger-scale benchmark track repository-internal descriptive-only/no-claim
 first-stage larger-scale benchmark cases descriptive-only/no-claim
+bounded retraining diagnostics track repository-internal descriptive-only/no-claim
+training loss curve availability and validation loss curve availability recorded as diagnostics only
+training accuracy curve availability and validation accuracy curve availability recorded as diagnostics only
+positive metric availability partial
+optional debug checkpoint absent
 no repo-vs-paper metric comparison
 no paper reproduction claim
 no repository performance claim
@@ -42,6 +51,7 @@ no model-vs-baseline better/worse claim
 no statistical significance claim
 no speedup/latency/throughput claim
 no lower/higher LER claim
+no production-ready checkpoint claim
 ```
 
 ## Measurement Workflow
@@ -137,6 +147,28 @@ statistical significance is established. No speedup/latency/throughput claim is
 established. No lower/higher LER claim is established. No paper comparison is
 established. No paper reproduction is established.
 
+## Bounded Retraining Diagnostics Workflow
+
+The bounded retraining diagnostics track proceeds through:
+
+```text
+B96TR bounded retraining curve approval gate: complete / audited
+Audit-074TR bounded retraining curve approval audit: PASS
+B97TRI controlled bounded retraining/debug execution: complete / audited
+Audit-075TRI controlled bounded retraining curve execution audit: PASS
+B98TRR bounded retraining curve interpretation/report integration: complete / audited
+Audit-076TRR bounded retraining curve interpretation report audit: PASS
+```
+
+This track is repository-internal. Loss and accuracy curves are diagnostic
+artifacts only. Positive metric availability is partial. No optional debug
+checkpoint was created. No production-ready checkpoint claim is established. No
+repository performance claim is established. No model-vs-baseline better/worse
+claim is established. No statistical significance is established. No
+speedup/latency/throughput claim is established. No lower/higher LER claim is
+established. No paper comparison is established. No paper reproduction is
+established.
+
 ## Terms To Keep Separate
 
 | Term | Meaning |
@@ -146,6 +178,7 @@ established. No paper reproduction is established.
 | LER estimate | Bounded logical-error-rate estimate artifact with no claim-language promotion. |
 | Repository-internal descriptive record | Controlled record used for internal reporting without metric-level interpretation. |
 | Larger-scale benchmark descriptive artifact | Repository-internal descriptive-only/no-claim artifact from an approved larger-scale gate. |
+| Bounded retraining diagnostic artifact | Repository-internal descriptive-only/no-claim loss, accuracy, and metric-availability diagnostic from approved d=3,d=5 bounded retraining. |
 | Paper reference metric | Extracted metric from a cited paper with provenance. |
 | Comparability claim | A future audited statement that two measurements can be compared under stated assumptions. |
 | Reproduction claim | A future audited statement that a paper result was reproduced under compatible conditions. |
@@ -205,12 +238,20 @@ B89I integrated larger-scale benchmark artifacts: complete / audited
 Audit-067I integrated larger-scale benchmark artifacts audit: PASS
 B90 larger-scale benchmark docs refresh
 Audit-068 larger-scale benchmark docs refresh audit
+B96TR bounded retraining curve approval gate: complete / audited
+Audit-074TR bounded retraining curve approval audit: PASS
+B97TRI controlled bounded retraining/debug execution: complete / audited
+Audit-075TRI controlled bounded retraining curve execution audit: PASS
+B98TRR bounded retraining curve interpretation/report integration: complete / audited
+Audit-076TRR bounded retraining curve interpretation report audit: PASS
 ```
 
-After Audit-068, the larger-scale benchmark documentation state is refreshed and
-audited. Future work may proceed to a d=7 larger-scale benchmark approval gate,
-larger shots or expanded seeds only through a new approval gate, or a
-paper-aligned comparison approval gate only after explicit approval.
+After Audit-076TRR, the bounded retraining diagnostics track is refreshed and
+audited through interpretation/report integration. Future work may proceed to
+threshold sweep diagnostic approval/execution, calibration diagnostic
+approval/execution, paired outcome breakdown, per-sample logits/probability/
+target export gate, predecoder syndrome-density diagnostic, and paper-aligned
+d=7 targeted benchmark only after metric interpretation.
 
 Paper numerical results should not be copied into this repository unless a
 later task includes clear provenance and explicit approval.

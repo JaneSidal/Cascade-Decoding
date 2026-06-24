@@ -176,6 +176,42 @@ B88 creates 23-artifact state
 B89I creates 28-artifact state
 ```
 
+Bounded retraining diagnostics workflow:
+
+```text
+B96TR:
+  approval gate for bounded d=3,d=5 retraining with curve plotting
+
+B97TRI:
+  controlled bounded retraining/debug execution
+  generates train/validation loss and accuracy curves
+  no optional debug checkpoint created
+
+B98TRR:
+  interpretation/report integration from audited B97TRI artifacts
+  no retraining re-run
+  no evaluation re-run
+
+audits:
+  Audit-074TR
+  Audit-075TRI
+  Audit-076TRR
+```
+
+B97TRI and B98TRR artifacts remain untracked generated outputs. The optional
+debug checkpoint remains absent. `artifacts/` and
+`CASCADE_DECODING_MD_SOURCE.zip` must never be staged unless a later prompt
+explicitly changes policy.
+
+Bounded retraining diagnostics inventory guidance:
+
+```text
+B96TR expects 46-artifact state
+B97TRI creates 53-artifact state
+B98TRR creates 55-artifact state
+Audit-076TRR validates 55-artifact state
+```
+
 Docs commits come before zip regeneration. Audit-only tasks do not commit.
 Never use `git add .`, `git add -A`, or `git clean` for these workflows.
 

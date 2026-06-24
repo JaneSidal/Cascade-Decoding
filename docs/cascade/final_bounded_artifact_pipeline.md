@@ -3,13 +3,13 @@
 ## Status
 
 ```text
-larger-scale benchmark track audited complete through Audit-067I
+bounded retraining diagnostics track audited complete through Audit-076TRR
 ```
 
 Audited HEAD:
 
 ```text
-8eaca177a022c0ae157c690008ad39532580b077
+283f9e88329ca480d52a915e22671eb6b278dd3a
 ```
 
 The bounded pipeline validates controlled repository workflows at smoke and
@@ -45,6 +45,9 @@ conclusions, or model-vs-baseline conclusions.
 | B87 | Larger-scale benchmark approval gate. |
 | B88 | Controlled larger-scale benchmark execution artifact. |
 | B89I | Integrated larger-scale benchmark summary/report/table/plot/presentation artifacts. |
+| B96TR | Bounded retraining curve approval gate. |
+| B97TRI | Controlled bounded retraining curve execution artifacts. |
+| B98TRR | Bounded retraining curve interpretation/report integration artifacts. |
 
 ## Artifact-Producing Milestones
 
@@ -69,6 +72,8 @@ B84
 B85
 B88
 B89I
+B97TRI
+B98TRR
 ```
 
 These artifacts remain untracked generated outputs under `artifacts/`.
@@ -178,6 +183,38 @@ model-vs-baseline better/worse claim, no statistical significance claim, no
 speedup/latency/throughput claim, no lower/higher LER claim, no paper
 comparison, and no paper reproduction claim.
 
+## Bounded Retraining Diagnostics Extension
+
+The bounded retraining diagnostics extension adds an approval gate, seven
+controlled diagnostic artifacts, and two interpretation/report artifacts:
+
+```text
+B96TR bounded retraining curve approval gate
+Audit-074TR: PASS
+
+B97TRI artifacts/training_diagnostics/controlled_bounded_retraining_curve_history.json
+B97TRI artifacts/training_diagnostics/controlled_bounded_retraining_curve_summary.json
+B97TRI artifacts/tables/bounded_retraining_curve_metrics_table.csv
+B97TRI artifacts/plots/bounded_retraining_loss_curve.svg
+B97TRI artifacts/plots/bounded_retraining_accuracy_curve.svg
+B97TRI artifacts/plots/bounded_retraining_positive_metrics_curve.svg
+B97TRI artifacts/reports/bounded_retraining_curve_diagnostic_report_draft.md
+Audit-075TRI: PASS
+
+B98TRR artifacts/training_diagnostics/controlled_bounded_retraining_curve_interpretation.json
+B98TRR artifacts/reports/bounded_retraining_curve_interpretation_report.md
+Audit-076TRR: PASS
+```
+
+The approved artifact count is now fifty-five. The optional debug checkpoint
+`artifacts/checkpoints/checkpoint_bounded_retraining_debug.pt` is absent.
+Bounded retraining diagnostics artifacts are repository-internal
+descriptive-only/no-claim generated outputs and remain untracked. They make no
+repository performance claim, no model-vs-baseline better/worse claim, no
+statistical significance claim, no speedup/latency/throughput claim, no
+lower/higher LER claim, no paper comparison, no paper reproduction claim, and
+no production-ready checkpoint claim.
+
 ## Audit Milestones
 
 Audit-039 through Audit-067I checked the later controlled workflow stages:
@@ -192,6 +229,7 @@ Audit-039 through Audit-067I checked the later controlled workflow stages:
 | Audit-055-Audit-058 | Repository performance approval, descriptive artifacts, report draft, and claim-language audit. |
 | Audit-061-Audit-063 | Internal baseline interpretation approval, artifact, report draft, and claim-language audit. |
 | Audit-065-Audit-067I | Larger-scale benchmark approval, execution artifact, integrated artifacts, and claim-language audit. |
+| Audit-074TR-Audit-076TRR | Bounded retraining diagnostics approval, curve execution artifacts, interpretation report, and claim-language audit. |
 
 ## Namespace And Import Boundary
 
@@ -203,7 +241,10 @@ optional heavy dependencies into `sys.modules`.
 Optional torch, Stim, and PyMatching behavior remains behind approved modules,
 smoke scripts, and environment-specific commands.
 
-## Final Allowed Artifact Inventory
+## Allowed Artifact Inventory Highlights
+
+The current approved artifact inventory count is fifty-five. The documented
+allowed paths include:
 
 ```text
 artifacts/checkpoints/checkpoint_bounded_smoke_handoff.pt
@@ -234,6 +275,15 @@ artifacts/reports/larger_scale_benchmark_report_draft.md
 artifacts/tables/larger_scale_benchmark_descriptive_table.csv
 artifacts/plots/larger_scale_benchmark_descriptive_plot.svg
 artifacts/reports/larger_scale_benchmark_presentation_note.md
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_history.json
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_summary.json
+artifacts/tables/bounded_retraining_curve_metrics_table.csv
+artifacts/plots/bounded_retraining_loss_curve.svg
+artifacts/plots/bounded_retraining_accuracy_curve.svg
+artifacts/plots/bounded_retraining_positive_metrics_curve.svg
+artifacts/reports/bounded_retraining_curve_diagnostic_report_draft.md
+artifacts/training_diagnostics/controlled_bounded_retraining_curve_interpretation.json
+artifacts/reports/bounded_retraining_curve_interpretation_report.md
 ```
 
 ## Claim-Language Constraints
@@ -256,6 +306,7 @@ condition-alignment summary only
 non-comparability under current artifacts
 metric-level interpretation remains closed
 larger-scale benchmark track audited complete through Audit-067I
+bounded retraining diagnostics track audited complete through Audit-076TRR
 ```
 
 The generated report drafts must not be described as paper reproduction,

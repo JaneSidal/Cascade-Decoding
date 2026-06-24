@@ -11,13 +11,13 @@ later approval gate explicitly changes scope.
 ## Current Status
 
 ```text
-larger-scale benchmark track audited complete through Audit-067I
+bounded retraining diagnostics track audited complete through Audit-076TRR
 ```
 
-Current audited HEAD after B89I and Audit-067I:
+Current audited HEAD after B98TRR and Audit-076TRR:
 
 ```text
-8eaca177a022c0ae157c690008ad39532580b077
+283f9e88329ca480d52a915e22671eb6b278dd3a
 ```
 
 The current outputs are controlled repository artifacts for workflow validation
@@ -25,7 +25,7 @@ and repository-internal descriptive records. They are not repository performance
 claims, not preferential benchmark conclusions, not paper reproduction, and not
 evidence for model-vs-baseline or repo-vs-paper conclusions.
 
-Current normal status after B89I and Audit-067I:
+Current normal status after B98TRR and Audit-076TRR:
 
 ```text
 ?? CASCADE_DECODING_MD_SOURCE.zip
@@ -35,7 +35,7 @@ Current normal status after B89I and Audit-067I:
 Current approved artifact inventory count:
 
 ```text
-28
+55
 ```
 
 ## Primary Interfaces
@@ -85,6 +85,7 @@ artifact pipeline around existing smoke-scale and repository-internal workflows:
 | B77-B80 | Repository performance approval gate, descriptive evaluation artifact, summary artifact, and report draft. |
 | B83-B85 | Internal baseline interpretation approval gate, interpretation artifact, and report draft. |
 | B87-B89I | Larger-scale benchmark approval gate, controlled execution artifact, and integrated descriptive artifacts. |
+| B96TR-B98TRR | Bounded d=3,d=5 retraining diagnostics approval, execution, and interpretation/report integration. |
 
 Artifact-producing milestones:
 
@@ -107,6 +108,8 @@ B84 controlled internal baseline interpretation artifact
 B85 controlled internal baseline interpretation report draft artifact
 B88 controlled larger-scale benchmark execution artifact
 B89I larger-scale benchmark summary, report, table, plot, and presentation artifacts
+B97TRI bounded retraining curve history, summary, table, plots, and diagnostic report artifacts
+B98TRR bounded retraining curve interpretation artifact and interpretation report
 ```
 
 ## Completed Audit Summary
@@ -191,6 +194,29 @@ model-vs-baseline better/worse claim, statistical significance,
 speedup/latency/throughput claims, lower/higher LER claims, paper comparison,
 or paper reproduction.
 
+Bounded retraining diagnostics extension status:
+
+```text
+B96TR bounded retraining curve approval gate: complete
+Audit-074TR: PASS
+B97TRI controlled bounded retraining curve execution: complete
+Audit-075TRI: PASS
+B98TRR bounded retraining curve interpretation/report integration: complete
+Audit-076TRR: PASS
+```
+
+The B96TR-B98TRR bounded d=3,d=5 retraining diagnostics track is audited
+complete through Audit-076TRR. B97TRI recorded ten epoch records with loss
+curve availability `available`, accuracy curve availability `available`,
+positive metric availability `partial`, and optional debug checkpoint creation
+set to `false`. B98TRR created curve interpretation artifacts, recorded
+recommended next diagnostics, and did not re-run retraining, evaluation,
+threshold/calibration execution, or paper comparison. This track remains
+repository-internal descriptive-only/no-claim and does not establish repository
+performance, model-vs-baseline better/worse, statistical significance,
+speedup/latency/throughput, lower/higher LER, paper comparison, paper
+reproduction, or production-ready checkpoint claims.
+
 ## Artifact Policy
 
 The `artifacts/` directory is generated output storage. Approved artifacts are
@@ -223,6 +249,7 @@ no paper-level reproduction claim
 future comparison requires comparability audit
 future presentation artifacts require an approval gate
 larger-scale benchmark track audited complete through Audit-067I
+bounded retraining diagnostics track audited complete through Audit-076TRR
 ```
 
 Current docs and artifacts must not state performance, speed, latency,
@@ -233,9 +260,13 @@ comparison language may appear only as closed/no-claim boundaries.
 ## Next Roadmap
 
 ```text
-Audit-068 larger-scale benchmark docs refresh audit
-d=7 larger-scale benchmark approval gate
-or paper-aligned comparison approval gate
+Audit-077TRD bounded retraining diagnostics docs refresh audit
+threshold sweep diagnostic approval/execution
+calibration diagnostic approval/execution
+paired outcome breakdown
+per-sample logits/probability/target export gate
+predecoder syndrome-density diagnostic
+paper-aligned d=7 only after metric interpretation
 ```
 
 ## Future Work
