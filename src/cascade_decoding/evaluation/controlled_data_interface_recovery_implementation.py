@@ -669,11 +669,13 @@ def validate_controlled_data_interface_recovery_implementation_report(
         "no lower/higher LER claim is established",
         "no threshold optimization success is established",
         "no production threshold selection is established",
-        "Audit-086DII is required next audit",
+        "Audit-086DII-R2 is required next audit retry",
     )
     for phrase in required_language:
         if phrase not in text:
             raise ValueError("report is missing required no-claim language")
+    if "Audit-086DII-R1" not in text and "Audit-086DII-R2" not in text:
+        raise ValueError("report is missing retry audit wording")
     _reject_forbidden_claim_language(text)
 
 
@@ -969,7 +971,7 @@ def _build_report(artifact: dict[str, Any]) -> str:
         "no production threshold selection is established.",
         "",
         "## Required next audit",
-        "Audit-086DII is required next audit.",
+        "Audit-086DII-R2 is required next audit retry.",
         "",
         "## Closed claims",
         *closed_lines,

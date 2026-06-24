@@ -198,6 +198,8 @@ def main() -> int:
     for heading in ("## Controlled approval input", "## Source inspection basis"):
         if heading not in report_text:
             raise AssertionError("missing repaired report heading")
+    if "Audit-086DII-R1" not in report_text and "Audit-086DII-R2" not in report_text:
+        raise AssertionError("missing retry audit wording")
     module.validate_controlled_data_interface_recovery_implementation_generated_files()
     if artifact["checkpoint_loaded"] is not False:
         raise AssertionError("checkpoint_loaded must be false")
