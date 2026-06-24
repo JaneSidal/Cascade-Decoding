@@ -42,6 +42,13 @@ _CSV_HEADER = (
 )
 
 
+def _load_jsonl_records() -> list[dict[str, object]]:
+    text = _ARTIFACTS[0].read_text(encoding="utf-8")
+    if not text.endswith("\n"):
+        raise AssertionError("JSONL must end with newline")
+    return [json.loads(line) for line in text.splitlines()]
+
+
 def _artifact_inventory_count() -> int:
     return sum(1 for path in Path("artifacts").rglob("*") if path.is_file())
 
@@ -140,6 +147,42 @@ def main() -> int:
         raise AssertionError("unexpected JSONL record count")
     if len(summary["export_cases"]) != 8:
         raise AssertionError("unexpected export case count")
+    records = _load_jsonl_records()
+    if len(records) != expected_records:
+        raise AssertionError("unexpected JSONL line count")
+    for record in records:
+        reasons = record.get("unavailable_field_reasons")
+        if not isinstance(reasons, list):
+            raise AssertionError("unavailable_field_reasons must be a list")
+        if summary["export_record_mode"] == "per_case_unavailable_records":
+            if not reasons:
+                raise AssertionError("unavailable records require reason entries")
+            for key in (
+                "score_available",
+                "target_available",
+                "prediction_available",
+                "baseline_context_available",
+                "record_complete_for_threshold_sweep",
+                "record_complete_for_confusion_metrics",
+                "record_complete_for_paired_outcome",
+            ):
+                if record[key] is not False:
+                    raise AssertionError("unavailable record contains invented availability")
+            for key in (
+                "model_logit_if_available",
+                "model_probability_if_available",
+                "target_value_if_available",
+                "gt_obs_if_available",
+                "model_prediction_if_available",
+                "baseline_prediction_if_available",
+            ):
+                if record[key] is not None:
+                    raise AssertionError("unavailable record contains invented values")
+        for reason in reasons:
+            if not isinstance(reason, dict):
+                raise AssertionError("unavailable reason entry must be an object")
+            if set(reason) != {"field_group", "field_name", "reason"}:
+                raise AssertionError("unexpected unavailable reason entry schema")
 
     with _ARTIFACTS[2].open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.reader(handle))

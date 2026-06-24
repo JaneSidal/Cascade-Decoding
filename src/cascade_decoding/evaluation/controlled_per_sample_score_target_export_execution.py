@@ -175,14 +175,47 @@ def _load_sources(metadata: dict[str, Any]) -> dict[str, Any]:
     return sources
 
 
+def _unavailable_reason_entries() -> list[dict[str, str]]:
+    return [
+        {
+            "field_group": "model_score",
+            "field_name": "model_probability_if_available",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "target",
+            "field_name": "target_value_if_available",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "prediction",
+            "field_name": "model_prediction_if_available",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "baseline_context",
+            "field_name": "baseline_prediction_if_available",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "per_sample_export",
+            "field_name": "record_complete_for_threshold_sweep",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "per_sample_export",
+            "field_name": "record_complete_for_confusion_metrics",
+            "reason": UNAVAILABLE_REASON,
+        },
+        {
+            "field_group": "per_sample_export",
+            "field_name": "record_complete_for_paired_outcome",
+            "reason": UNAVAILABLE_REASON,
+        },
+    ]
+
+
 def _unavailable_record(case: dict[str, Any]) -> dict[str, Any]:
-    reasons = {
-        "model_score": UNAVAILABLE_REASON,
-        "target": UNAVAILABLE_REASON,
-        "prediction": UNAVAILABLE_REASON,
-        "baseline_context": UNAVAILABLE_REASON,
-        "per_sample_export": UNAVAILABLE_REASON,
-    }
     return {
         "record_type": RECORD_TYPE,
         "case_id": case["case_id"],
@@ -223,7 +256,7 @@ def _unavailable_record(case: dict[str, Any]) -> dict[str, Any]:
         "record_complete_for_threshold_sweep": False,
         "record_complete_for_confusion_metrics": False,
         "record_complete_for_paired_outcome": False,
-        "unavailable_field_reasons": reasons,
+        "unavailable_field_reasons": _unavailable_reason_entries(),
     }
 
 
@@ -471,6 +504,21 @@ def _load_records(path: Path) -> list[dict[str, Any]]:
     return records
 
 
+def _validate_unavailable_field_reasons(record: dict[str, Any]) -> None:
+    reasons = record["unavailable_field_reasons"]
+    if not isinstance(reasons, list):
+        raise ValueError("unavailable field reasons must be a list")
+    if record["record_type"] == RECORD_TYPE and not reasons:
+        raise ValueError("case unavailable records require unavailable reason entries")
+    for reason in reasons:
+        if not isinstance(reason, dict):
+            raise ValueError("unavailable reason entries must be objects")
+        _require_keys(reason, ("field_group", "field_name", "reason"), "unavailable reason")
+        for key in ("field_group", "field_name", "reason"):
+            if not isinstance(reason[key], str) or not reason[key]:
+                raise ValueError("unavailable reason entries must contain strings")
+
+
 def validate_controlled_per_sample_score_target_records_file(path: Path | None = None) -> None:
     """Validate the B103PSI JSONL records artifact."""
 
@@ -480,6 +528,7 @@ def validate_controlled_per_sample_score_target_records_file(path: Path | None =
         raise ValueError("unexpected JSONL record count")
     for record in records:
         _require_keys(record, RECORD_FIELDS, "record")
+        _validate_unavailable_field_reasons(record)
         if record["result_language_scope"] != RESULT_LANGUAGE_SCOPE:
             raise ValueError("unexpected record language scope")
         if record["record_type"] == RECORD_TYPE:
@@ -502,8 +551,6 @@ def validate_controlled_per_sample_score_target_records_file(path: Path | None =
                     raise ValueError("unavailable record contains available field")
             if record["reference_threshold"] != 0.5:
                 raise ValueError("unexpected reference threshold")
-            if not record["unavailable_field_reasons"]:
-                raise ValueError("unavailable reasons are required")
         else:
             raise ValueError("unexpected record type")
 
@@ -651,6 +698,52 @@ def validate_controlled_per_sample_score_target_generated_files() -> None:
     _validate_report()
     if OPTIONAL_DEBUG_CHECKPOINT_PATH.exists():
         raise ValueError("optional debug checkpoint must remain absent")
+
+
+def _repair_unavailable_reason_entries(record: dict[str, Any]) -> dict[str, Any]:
+    repaired = dict(record)
+    reasons = repaired.get("unavailable_field_reasons")
+    if isinstance(reasons, list):
+        return repaired
+    repaired["unavailable_field_reasons"] = _unavailable_reason_entries()
+    return repaired
+
+
+def repair_controlled_per_sample_score_target_unavailable_reasons_artifacts() -> dict[str, Any]:
+    """Repair B103PSI unavailable reason records without re-running export."""
+
+    for path in ARTIFACT_PATHS:
+        if not path.is_file():
+            raise FileNotFoundError("expected B103PSI artifact is missing")
+    if OPTIONAL_DEBUG_CHECKPOINT_PATH.exists():
+        raise ValueError("optional debug checkpoint must remain absent")
+
+    summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+    validate_controlled_per_sample_score_target_summary_artifact(summary)
+    if summary["export_record_mode"] not in (
+        "per_sample_records_available",
+        "per_case_unavailable_records",
+    ):
+        raise ValueError("unexpected export record mode")
+
+    original_records = _load_records(RECORDS_PATH)
+    repaired_records = [_repair_unavailable_reason_entries(record) for record in original_records]
+    if len(repaired_records) != len(original_records):
+        raise ValueError("record count changed during repair")
+    if {record["case_id"] for record in repaired_records} != {
+        case["case_id"] for case in summary["export_cases"]
+    }:
+        raise ValueError("export case set changed during repair")
+    if repaired_records != original_records:
+        _write_jsonl(RECORDS_PATH, repaired_records)
+
+    validate_controlled_per_sample_score_target_generated_files()
+    return {
+        "repair_policy": "b103psi_f1_unavailable_reason_schema_repair",
+        "export_record_mode": summary["export_record_mode"],
+        "artifact_count_unchanged": True,
+        "unavailable_field_reasons_schema": "list",
+    }
 
 
 def main() -> int:
