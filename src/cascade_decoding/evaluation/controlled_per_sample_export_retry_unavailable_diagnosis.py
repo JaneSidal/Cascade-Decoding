@@ -89,6 +89,19 @@ DIAGNOSIS_DOMAINS: Final[tuple[str, ...]] = (
     "downstream_readiness_blocker_domain",
     "targeted_repair_recommendation_domain",
 )
+DIAGNOSIS_DOMAIN_KEYS: Final[frozenset[str]] = frozenset(
+    (
+        "domain_id",
+        "diagnosis_goal",
+        "approved_inputs",
+        "observed_unavailable_fields",
+        "likely_blocker_categories",
+        "evidence_kind",
+        "non_goals",
+        "claim_boundary",
+        "recommended_followup",
+    )
+)
 ALLOWED_BLOCKER_CATEGORIES: Final[tuple[str, ...]] = (
     "recovery_contract_not_connected_to_export_runtime",
     "model_output_accessor_unavailable",
@@ -452,20 +465,13 @@ def inspect_approved_sources_statically() -> dict[str, Any]:
 def build_diagnosis_domains(
     records_validation: dict[str, Any], source_observations: dict[str, Any]
 ) -> list[dict[str, Any]]:
-    """Build domain summaries from approved static inputs."""
+    """Build approved diagnosis-domain records from B112PSXD metadata."""
 
-    del source_observations
-    field_counts = records_validation["field_group_counts"]
-    return [
-        {
-            "domain_id": domain_id,
-            "evidence_kind": "static_artifact_schema_and_source_marker_observation",
-            "affected_case_count": records_validation["record_count"],
-            "observed_unavailable_field_groups": sorted(field_counts),
-            "claim_boundary": RESULT_LANGUAGE_SCOPE,
-        }
-        for domain_id in DIAGNOSIS_DOMAINS
-    ]
+    del records_validation, source_observations
+    metadata = validate_unavailable_diagnosis_approval()
+    domains = copy.deepcopy(metadata["future_diagnosis_domains"])
+    _validate_diagnosis_domain_records(domains)
+    return domains
 
 
 def build_blocker_classification(
@@ -714,6 +720,7 @@ def validate_controlled_unavailable_diagnosis_artifact(artifact: dict[str, Any])
         raise ValueError("approved source inspection scope differs")
     if tuple(domain["domain_id"] for domain in artifact["diagnosis_domains"]) != DIAGNOSIS_DOMAINS:
         raise ValueError("diagnosis domains differ")
+    _validate_diagnosis_domain_records(artifact["diagnosis_domains"])
     observed = artifact["observed_unavailable_state"]
     expected_observed = {
         "export_record_mode": SOURCE_RETRY_EXPORT_RECORD_MODE,
@@ -749,6 +756,23 @@ def validate_controlled_unavailable_diagnosis_artifact(artifact: dict[str, Any])
         raise ValueError("missing recommended next gate")
     if tuple(artifact["closed_claims"]) != CLOSED_CLAIMS:
         raise ValueError("closed claims differ")
+
+
+def _validate_diagnosis_domain_records(domains: list[dict[str, Any]]) -> None:
+    """Validate B112PSXD-approved diagnosis-domain records."""
+
+    if not isinstance(domains, list):
+        raise ValueError("diagnosis domains must be a list")
+    if tuple(domain.get("domain_id") for domain in domains) != DIAGNOSIS_DOMAINS:
+        raise ValueError("diagnosis domain IDs differ")
+    for domain in domains:
+        if set(domain) != DIAGNOSIS_DOMAIN_KEYS:
+            raise ValueError("unexpected diagnosis domain schema")
+        if domain["claim_boundary"] != RESULT_LANGUAGE_SCOPE:
+            raise ValueError("diagnosis domain claim boundary must be no-claim")
+        for category in domain["likely_blocker_categories"]:
+            if category not in ALLOWED_BLOCKER_CATEGORIES:
+                raise ValueError("unexpected likely blocker category")
 
 
 def write_unavailable_reason_table(artifact: dict[str, Any]) -> None:
