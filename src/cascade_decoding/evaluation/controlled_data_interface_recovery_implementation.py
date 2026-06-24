@@ -81,8 +81,8 @@ CLOSED_CLAIMS: Final[tuple[str, ...]] = (
 REPORT_SECTIONS: Final[tuple[str, ...]] = (
     "# Controlled data-interface recovery implementation report",
     "## Scope",
-    "## B108DIF approval input",
-    "## B107DII source basis",
+    "## Controlled approval input",
+    "## Source inspection basis",
     "## Implemented contract helpers",
     "## Model score/probability contract",
     "## Target and gt_obs contract",
@@ -542,6 +542,33 @@ def write_controlled_data_interface_recovery_implementation_artifacts() -> dict[
     return artifact
 
 
+def repair_controlled_data_interface_recovery_implementation_report() -> dict[str, Any]:
+    """Repair only the B109DII report heading contract."""
+
+    if not IMPLEMENTATION_ARTIFACT_PATH.is_file():
+        raise FileNotFoundError("B109DII implementation artifact is missing")
+    artifact = json.loads(IMPLEMENTATION_ARTIFACT_PATH.read_text(encoding="utf-8"))
+    validate_controlled_data_interface_recovery_implementation_artifact(artifact)
+    report = _build_report(artifact)
+    validate_controlled_data_interface_recovery_implementation_report(report)
+    REPORT_ARTIFACT_PATH.write_text(report, encoding="utf-8")
+    validate_controlled_data_interface_recovery_implementation_report(
+        REPORT_ARTIFACT_PATH.read_text(encoding="utf-8")
+    )
+    validate_controlled_data_interface_recovery_implementation_artifact(artifact)
+    if _artifact_inventory_count() != 71:
+        raise ValueError("unexpected artifact inventory count")
+    if OPTIONAL_DEBUG_CHECKPOINT_PATH.exists():
+        raise ValueError("optional debug checkpoint must remain absent")
+    return {
+        "repair_policy": "b109dii_f1_report_heading_repair",
+        "report_repaired": True,
+        "implementation_json_modified": False,
+        "artifact_inventory_count": 71,
+        "result_language_scope": RESULT_LANGUAGE_SCOPE,
+    }
+
+
 def validate_controlled_data_interface_recovery_implementation_artifact(
     artifact: dict[str, Any],
 ) -> None:
@@ -890,11 +917,11 @@ def _build_report(artifact: dict[str, Any]) -> str:
             "values because no per-sample export was run and no model inference was run."
         ),
         "",
-        "## B108DIF approval input",
+        "## Controlled approval input",
         "B108DIF approval is the controlling input for this implementation.",
         f"Source approval policy: {artifact['source_approval_policy']}.",
         "",
-        "## B107DII source basis",
+        "## Source inspection basis",
         "B107DII inspection artifacts are the source basis for this recovery contract.",
         f"Source inspection artifact: {artifact['source_inspection_artifact_path']}.",
         "",
@@ -1045,6 +1072,7 @@ __all__ = [
     "normalize_prediction_record",
     "normalize_same_sample_baseline_record",
     "normalize_target_record",
+    "repair_controlled_data_interface_recovery_implementation_report",
     "validate_controlled_data_interface_recovery_implementation_artifact",
     "validate_controlled_data_interface_recovery_implementation_generated_files",
     "validate_controlled_data_interface_recovery_implementation_report",

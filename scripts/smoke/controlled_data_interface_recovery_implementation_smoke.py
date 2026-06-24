@@ -193,9 +193,11 @@ def main() -> int:
 
     artifact = json.loads(IMPLEMENTATION_ARTIFACT.read_text(encoding="utf-8"))
     module.validate_controlled_data_interface_recovery_implementation_artifact(artifact)
-    module.validate_controlled_data_interface_recovery_implementation_report(
-        REPORT_ARTIFACT.read_text(encoding="utf-8")
-    )
+    report_text = REPORT_ARTIFACT.read_text(encoding="utf-8")
+    module.validate_controlled_data_interface_recovery_implementation_report(report_text)
+    for heading in ("## Controlled approval input", "## Source inspection basis"):
+        if heading not in report_text:
+            raise AssertionError("missing repaired report heading")
     module.validate_controlled_data_interface_recovery_implementation_generated_files()
     if artifact["checkpoint_loaded"] is not False:
         raise AssertionError("checkpoint_loaded must be false")
