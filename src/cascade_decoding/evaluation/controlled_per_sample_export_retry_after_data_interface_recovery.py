@@ -201,6 +201,123 @@ def get_controlled_per_sample_export_retry_policy() -> dict[str, Any]:
     }
 
 
+def declare_targeted_interface_adapter_attempt_order() -> list[dict[str, Any]]:
+    """Declare the B115 adapter attempt order without executing adapters."""
+
+    return [
+        {
+            "attempt_order": 1,
+            "hook_id": "target_gt_obs_accessor_hook",
+            "required_fields": [
+                "target_available",
+                "target_value_if_available",
+                "gt_obs_if_available",
+                "logical_observable_target_if_available",
+                "missing_target_reason_if_unavailable",
+            ],
+            "fallback_reason": "target_gt_obs_accessor_unavailable",
+        },
+        {
+            "attempt_order": 2,
+            "hook_id": "model_score_probability_accessor_hook",
+            "required_fields": [
+                "model_score_available",
+                "model_logit_if_available",
+                "model_probability_if_available",
+                "model_raw_score_if_available",
+                "missing_model_score_reason_if_unavailable",
+            ],
+            "fallback_reason": "model_output_accessor_unavailable",
+        },
+        {
+            "attempt_order": 3,
+            "hook_id": "prediction_materialization_adapter_hook",
+            "required_fields": [
+                "model_prediction_available",
+                "model_prediction_if_available",
+                "model_match_gt_if_available",
+                "model_failure_flag_if_available",
+                "missing_prediction_reason_if_unavailable",
+            ],
+            "fallback_reason": "prediction_materialization_accessor_unavailable",
+        },
+        {
+            "attempt_order": 4,
+            "hook_id": "same_sample_baseline_context_adapter_hook",
+            "required_fields": [
+                "baseline_context_available",
+                "baseline_prediction_if_available",
+                "baseline_match_gt_if_available",
+                "baseline_failure_flag_if_available",
+                "missing_baseline_context_reason_if_unavailable",
+            ],
+            "fallback_reason": "same_sample_baseline_accessor_unavailable",
+            "optional_for_initial_structural_success": True,
+        },
+    ]
+
+
+def build_targeted_interface_unavailable_reason_records() -> list[dict[str, str]]:
+    """Return B115-specific unavailable reasons while preserving list[dict]."""
+
+    return [
+        {
+            "field_group": "target",
+            "field_name": "gt_obs_if_available",
+            "reason": "target_gt_obs_accessor_unavailable",
+        },
+        {
+            "field_group": "model_score",
+            "field_name": "model_probability_if_available",
+            "reason": "model_output_accessor_unavailable",
+        },
+        {
+            "field_group": "prediction",
+            "field_name": "model_prediction_if_available",
+            "reason": "prediction_materialization_accessor_unavailable",
+        },
+        {
+            "field_group": "baseline_context",
+            "field_name": "baseline_prediction_if_available",
+            "reason": "same_sample_baseline_accessor_unavailable",
+        },
+        {
+            "field_group": "export_runtime",
+            "field_name": "adapter_connection",
+            "reason": "recovery_contract_not_connected_to_export_runtime",
+        },
+        {
+            "field_group": "materialization",
+            "field_name": "safe_materialization",
+            "reason": "insufficient_runtime_adapter_for_materialization",
+        },
+    ]
+
+
+def declare_post_repair_retry_runtime_contract() -> dict[str, Any]:
+    """Declare B115 retry-runtime connection points and safe fallback."""
+
+    return {
+        "adapter_attempt_order": declare_targeted_interface_adapter_attempt_order(),
+        "fallback_mode": EXPORT_RECORD_MODE,
+        "fallback_reason_schema": "list[dict]",
+        "unavailable_reason_records": build_targeted_interface_unavailable_reason_records(),
+        "initial_structural_success_requires": [
+            "target_available",
+            "model_score_available",
+            "model_prediction_available",
+        ],
+        "baseline_context_required_for_initial_structural_success": False,
+        "downstream_readiness": {
+            "threshold_confusion_requires": "score_or_prediction_plus_target",
+            "calibration_requires": "probability_plus_target",
+            "paired_requires": "same_sample_baseline_context_plus_prediction_plus_target",
+        },
+        "retry_execution_in_b115psxri": False,
+        "result_language_scope": RESULT_LANGUAGE_SCOPE,
+    }
+
+
 def get_approved_retry_cases() -> list[dict[str, Any]]:
     """Return approved B111PSXI retry cases from the B110PSX approval gate."""
 
@@ -898,8 +1015,11 @@ if __name__ == "__main__":
 __all__ = [
     "build_per_case_unavailable_record_after_recovery",
     "build_per_sample_record_after_recovery",
+    "build_targeted_interface_unavailable_reason_records",
     "build_retry_report",
     "build_retry_summary",
+    "declare_post_repair_retry_runtime_contract",
+    "declare_targeted_interface_adapter_attempt_order",
     "get_approved_retry_cases",
     "get_controlled_per_sample_export_retry_policy",
     "validate_controlled_per_sample_export_retry_approval",

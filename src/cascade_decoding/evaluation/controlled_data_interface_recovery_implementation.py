@@ -461,6 +461,82 @@ def declare_threshold_calibration_paired_retry_requirements() -> dict[str, Any]:
     }
 
 
+def declare_pipeline_correctness_boundary() -> dict[str, Any]:
+    """Declare the B115 pipeline-correctness-only boundary."""
+
+    return {
+        "boundary_policy": "pipeline_correctness_only",
+        "checkpoint_context": "weakly_trained_debug_checkpoint_context",
+        "current_checkpoint_role": "pipeline_debug_checkpoint_not_performance_checkpoint",
+        "repair_validates": "interface_connectivity_not_accuracy",
+        "future_record_interpretation": "structural_materialization_artifacts_only",
+        "performance_claims": "closed",
+        "result_language_scope": RESULT_LANGUAGE_SCOPE,
+    }
+
+
+def declare_fixed_seed_same_sample_alignment_protocol() -> dict[str, Any]:
+    """Declare same-sample alignment required by a later retry."""
+
+    return {
+        "protocol_policy": "fixed_seed_same_sample_alignment_required",
+        "generate_dets_and_obs_once_per_case_in_future_retry": True,
+        "dets_source": "dets_and_obs_detector_syndrome_portion",
+        "gt_obs_source": "dets_and_obs_logical_observable_target_portion",
+        "same_sample_index_required_for": [
+            "dets[i]",
+            "gt_obs[i]",
+            "model_score[i]",
+            "model_prediction[i]",
+            "pymatching_prediction[i]_if_available",
+        ],
+        "independent_resampling": "forbidden",
+        "result_language_scope": RESULT_LANGUAGE_SCOPE,
+    }
+
+
+def declare_targeted_interface_repair_contracts() -> dict[str, Any]:
+    """Declare import-safe B115 adapter contracts for future retry use."""
+
+    return {
+        "target_gt_obs_accessor_hook": {
+            "fields": list(TARGET_FIELDS),
+            "normalizer": "normalize_target_record",
+            "validator": "validate_target_record_contract",
+            "unavailable_reasons": build_unavailable_target_reason_records(),
+        },
+        "model_score_probability_accessor_hook": {
+            "fields": list(MODEL_SCORE_FIELDS),
+            "normalizer": "normalize_model_score_record",
+            "validator": "validate_model_score_record_contract",
+            "unavailable_reasons": build_unavailable_model_score_reason_records(),
+        },
+        "prediction_materialization_adapter_hook": {
+            "fields": list(PREDICTION_FIELDS),
+            "normalizer": "normalize_prediction_record",
+            "validator": "validate_prediction_record_contract",
+            "reference_threshold_policy": declare_reference_threshold_policy(),
+            "unavailable_reasons": build_unavailable_prediction_reason_records(),
+        },
+        "same_sample_baseline_context_adapter_hook": {
+            "fields": list(BASELINE_FIELDS),
+            "normalizer": "normalize_same_sample_baseline_record",
+            "validator": "validate_same_sample_baseline_contract",
+            "alignment_protocol": declare_fixed_seed_same_sample_alignment_protocol(),
+            "unavailable_reasons": build_unavailable_baseline_reason_records(),
+        },
+        "downstream_readiness_bridge_hook": {
+            "fields": list(DOWNSTREAM_FIELDS),
+            "builder": "build_downstream_readiness_record",
+            "validator": "validate_downstream_readiness_contract",
+            "threshold_confusion_requires": "score_or_prediction_plus_target",
+            "calibration_requires": "probability_plus_target",
+            "paired_requires": "same_sample_baseline_context_plus_prediction_plus_target",
+        },
+        "pipeline_correctness_boundary": declare_pipeline_correctness_boundary(),
+    }
+
+
 def build_controlled_data_interface_recovery_implementation_artifact() -> dict[str, Any]:
     """Build the B109DII implementation artifact without running execution paths."""
 
@@ -1063,10 +1139,13 @@ __all__ = [
     "build_unavailable_model_score_reason_records",
     "build_unavailable_prediction_reason_records",
     "build_unavailable_target_reason_records",
+    "declare_fixed_seed_same_sample_alignment_protocol",
     "declare_model_score_artifact_fields",
     "declare_per_sample_retry_requirements",
+    "declare_pipeline_correctness_boundary",
     "declare_reference_threshold_policy",
     "declare_same_sample_alignment_fields",
+    "declare_targeted_interface_repair_contracts",
     "declare_target_artifact_fields",
     "declare_threshold_calibration_paired_retry_requirements",
     "get_controlled_data_interface_recovery_implementation_policy",
