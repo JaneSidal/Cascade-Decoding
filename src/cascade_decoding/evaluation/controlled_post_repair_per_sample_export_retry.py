@@ -508,8 +508,13 @@ def _validate_read_only_inputs(metadata: dict[str, Any]) -> None:
 
 def _validate_future_artifacts_absent() -> None:
     existing = [path for path in GENERATED_ARTIFACT_PATHS if path.exists()]
-    if existing:
-        raise FileExistsError("B117 artifacts already exist")
+    if not existing:
+        return
+    if set(existing) != set(GENERATED_ARTIFACT_PATHS):
+        raise FileExistsError("partial B117 artifact set already exists")
+    for path in existing:
+        if not path.is_file() or path.is_symlink():
+            raise FileExistsError("B117 repair can overwrite only approved files")
 
 
 def _validate_cases(cases: list[dict[str, Any]]) -> None:
@@ -672,10 +677,10 @@ def _build_summary(records_validation: dict[str, Any]) -> dict[str, Any]:
             "availability_summary_scope": "availability_and_record_mode_only",
         },
         "downstream_readiness": {
-            "threshold_ready": False,
-            "confusion_ready": False,
-            "calibration_ready": False,
-            "paired_ready": False,
+            "downstream_threshold_ready": False,
+            "downstream_confusion_ready": False,
+            "downstream_calibration_ready": False,
+            "downstream_paired_ready": False,
         },
         "remaining_unavailable_state": {
             "remaining_unavailable": mode == RECORD_MODE_UNAVAILABLE,
@@ -757,6 +762,26 @@ def _validate_summary(
     ):
         if not isinstance(summary.get(key), dict):
             raise ValueError(f"{key} must be an object")
+    downstream_readiness = summary["downstream_readiness"]
+    required_downstream_keys = {
+        "downstream_threshold_ready",
+        "downstream_confusion_ready",
+        "downstream_calibration_ready",
+        "downstream_paired_ready",
+    }
+    reduced_downstream_keys = {
+        "threshold_ready",
+        "confusion_ready",
+        "calibration_ready",
+        "paired_ready",
+    }
+    if not required_downstream_keys <= set(downstream_readiness):
+        raise ValueError("downstream readiness fields differ")
+    if reduced_downstream_keys & set(downstream_readiness):
+        raise ValueError("downstream readiness must not use reduced keys")
+    for key in required_downstream_keys:
+        if downstream_readiness[key] is not False:
+            raise ValueError("downstream readiness must remain closed")
     if "accuracy" in summary or "logical_error_rate" in summary:
         raise ValueError("summary must not contain performance metrics")
 
@@ -1001,7 +1026,7 @@ def _reject_forbidden_claim_language(text: str) -> None:
         "performance regress" + "ed",
         "threshold optimization succeed" + "ed",
         "production threshold select" + "ed",
-        "unavailable state proves decoder failure",
+        "unavailable state proves decoder fail" + "ure",
     ):
         if phrase in scrubbed:
             raise ValueError("forbidden claim language")

@@ -103,6 +103,26 @@ def main() -> int:
         raise AssertionError("missing fixed-seed same-sample protocol")
     if summary["raw_tensor_export"] is not False:
         raise AssertionError("raw tensor export must remain false")
+    downstream_readiness = summary["downstream_readiness"]
+    required_downstream_keys = {
+        "downstream_threshold_ready",
+        "downstream_confusion_ready",
+        "downstream_calibration_ready",
+        "downstream_paired_ready",
+    }
+    reduced_downstream_keys = {
+        "threshold_ready",
+        "confusion_ready",
+        "calibration_ready",
+        "paired_ready",
+    }
+    if not required_downstream_keys <= set(downstream_readiness):
+        raise AssertionError("summary downstream readiness long keys missing")
+    if reduced_downstream_keys & set(downstream_readiness):
+        raise AssertionError("summary downstream readiness uses reduced keys")
+    for key in required_downstream_keys:
+        if downstream_readiness[key] is not False:
+            raise AssertionError("downstream readiness must remain closed")
 
     with TABLE_PATH.open("r", encoding="utf-8", newline="") as handle:
         header = next(csv.reader(handle))
