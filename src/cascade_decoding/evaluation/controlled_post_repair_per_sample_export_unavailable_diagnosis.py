@@ -235,6 +235,28 @@ def run_controlled_post_repair_per_sample_export_unavailable_diagnosis(
     return result
 
 
+def validate_existing_controlled_post_repair_per_sample_export_unavailable_diagnosis_artifacts(
+    output_root: str | None = None,
+) -> dict[str, Any]:
+    """Validate existing B119PSXDI artifacts without regenerating them."""
+
+    if output_root not in (None, ""):
+        raise ValueError("arbitrary output roots are not approved for B119PSXDI")
+    _validate_approval_metadata()
+    if _artifact_inventory_count() != 87:
+        raise ValueError("B119 post-run validation requires 87 artifacts")
+    for path in GENERATED_ARTIFACT_PATHS:
+        if not path.is_file():
+            raise FileNotFoundError("approved B119 diagnosis artifact missing")
+    result = _read_json(DIAGNOSIS_JSON_PATH)
+    validate_controlled_post_repair_per_sample_export_unavailable_diagnosis_result(
+        result
+    )
+    _validate_existing_table(result)
+    _validate_existing_report()
+    return result
+
+
 def validate_controlled_post_repair_per_sample_export_unavailable_diagnosis_result(
     result: dict[str, Any],
 ) -> None:
@@ -643,6 +665,50 @@ def _write_artifacts(result: dict[str, Any]) -> None:
     DIAGNOSIS_REPORT_PATH.write_text(_build_report(result), encoding="utf-8")
 
 
+def _validate_existing_table(result: dict[str, Any]) -> None:
+    with DIAGNOSIS_TABLE_PATH.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise ValueError("diagnosis table must contain rows")
+    if tuple(rows[0].keys()) != TABLE_HEADER:
+        raise ValueError("diagnosis table header differs")
+    expected_rows = result.get("diagnosis_rows")
+    if not isinstance(expected_rows, list):
+        raise ValueError("diagnosis rows missing from result")
+    if rows != expected_rows:
+        raise ValueError("diagnosis table rows differ from JSON result")
+
+
+def _validate_existing_report() -> None:
+    report = DIAGNOSIS_REPORT_PATH.read_text(encoding="utf-8")
+    required_phrases = (
+        "# Controlled B119PSXDI post-repair unavailable diagnosis report",
+        "## Source state summary",
+        BOUNDARY_PHRASE,
+        "descriptive-only/no-claim",
+        "## Diagnosis domains",
+        "## Blocker taxonomy",
+        "## Downstream readiness blocker summary",
+        "## Next repair recommendation summary",
+        "## Generated artifacts",
+        "no decoder failure claim",
+        "no model accuracy claim",
+        "no checkpoint performance claim",
+        "no LER claim",
+        "no model-vs-baseline claim",
+        "no paper comparison claim",
+        "no timing/speedup/throughput claim",
+        "no threshold success claim",
+    )
+    for phrase in required_phrases:
+        if phrase not in report:
+            raise ValueError("diagnosis report required phrase missing")
+    for path in GENERATED_ARTIFACT_PATHS:
+        if str(path) not in report:
+            raise ValueError("diagnosis report generated artifact missing")
+    _reject_forbidden_text(report)
+
+
 def _build_report(result: dict[str, Any]) -> str:
     lines = [
         "# Controlled B119PSXDI post-repair unavailable diagnosis report",
@@ -731,5 +797,6 @@ def _reject_forbidden_text(text: str) -> None:
 __all__ = [
     "get_controlled_post_repair_per_sample_export_unavailable_diagnosis_plan",
     "run_controlled_post_repair_per_sample_export_unavailable_diagnosis",
+    "validate_existing_controlled_post_repair_per_sample_export_unavailable_diagnosis_artifacts",
     "validate_controlled_post_repair_per_sample_export_unavailable_diagnosis_result",
 ]
