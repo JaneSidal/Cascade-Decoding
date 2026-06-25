@@ -896,6 +896,7 @@ def _build_report(summary: dict[str, Any]) -> str:
                 "Unavailable state is represented with explicit list[dict] reasons "
                 "and does not establish decoder failure."
             ),
+            "unavailable state is not decoder failure",
             "",
             "## Recommended next gates",
             "- Audit-094PSXRI_controlled_post_repair_per_sample_export_retry_audit",
@@ -948,6 +949,7 @@ def _validate_report(text: str) -> None:
         "B117PSXRI does not establish paper reproduction",
         "B117PSXRI does not select a production threshold",
         "Audit-094PSXRI is required next audit",
+        "unavailable state is not decoder failure",
     )
     for phrase in required:
         if phrase not in text:

@@ -123,6 +123,9 @@ def main() -> int:
     for key in required_downstream_keys:
         if downstream_readiness[key] is not False:
             raise AssertionError("downstream readiness must remain closed")
+    report = REPORT_PATH.read_text(encoding="utf-8")
+    if "unavailable state is not decoder failure" not in report:
+        raise AssertionError("report missing unavailable-state boundary")
 
     with TABLE_PATH.open("r", encoding="utf-8", newline="") as handle:
         header = next(csv.reader(handle))
