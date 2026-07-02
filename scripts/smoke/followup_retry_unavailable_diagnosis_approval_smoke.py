@@ -105,6 +105,20 @@ def main() -> int:
     static_scope = metadata.get("future_static_source_inspection_scope")
     if not isinstance(static_scope, list) or not static_scope:
         raise AssertionError("future static source inspection scope must be a non-empty list")
+    required_static_sources = (
+        "src/cascade_decoding/evaluation/controlled_followup_retry_after_source_repair.py",
+        "src/cascade_decoding/evaluation/controlled_followup_source_repair_after_unavailable_diagnosis.py",
+        "src/cascade_decoding/evaluation/followup_retry_after_source_repair_approval.py",
+        "src/cascade_decoding/evaluation/followup_retry_unavailable_diagnosis_approval.py",
+        "src/cascade_decoding/evaluation/controlled_post_repair_per_sample_export_unavailable_diagnosis.py",
+        "src/cascade_decoding/evaluation/controlled_post_repair_per_sample_export_retry.py",
+        "src/cascade_decoding/evaluation/controlled_per_sample_export_retry_after_data_interface_recovery.py",
+        "src/cascade_decoding/evaluation/controlled_data_interface_recovery_implementation.py",
+        "src/cascade_decoding/evaluation/controlled_targeted_interface_repair.py",
+    )
+    for src in required_static_sources:
+        if src not in static_scope:
+            raise AssertionError(f"future static source inspection scope missing: {src}")
 
     gen_paths = metadata.get("future_generated_artifact_paths")
     if gen_paths != [
@@ -118,17 +132,48 @@ def main() -> int:
     if not isinstance(schema, dict) or "required_keys" not in schema:
         raise AssertionError("future diagnosis JSON schema malformed")
     required_diag_keys = (
+        "schema_version",
+        "artifact_policy",
+        "source_approval_policy",
+        "source_retry_policy",
+        "source_retry_commit",
+        "source_retry_audit",
+        "source_retry_export_record_mode",
+        "source_retry_jsonl_record_count",
+        "source_repair_policy",
+        "source_repair_audit",
+        "source_diagnosis_policy",
+        "source_diagnosis_audit",
+        "probe_context_policy",
+        "probe_context_interpretation",
+        "repository_internal_only",
+        "result_language_scope",
+        "pipeline_correctness_only",
+        "weak_checkpoint_context",
+        "unavailable_state_is_not_decoder_failure",
+        "paper_comparison_scope",
+        "paper_reproduction_scope",
+        "paper_outcome_value_usage",
         "approval_policy",
         "future_execution_policy",
-        "source_retry_export_record_mode",
-        "probe_context_policy",
+        "approved_retry_inputs",
+        "approved_repair_inputs",
+        "approved_diagnosis_inputs",
+        "approved_probe_reference_inputs",
+        "approved_source_inputs",
+        "approved_probe_source_inputs",
         "b123_unavailable_reasons_by_case",
+        "b123_unavailable_record_analysis",
+        "probe_success_path_summary",
+        "probe_to_gated_path_comparison",
         "probe_success_path_comparison",
+        "integration_gap_hypotheses",
+        "recommended_next_gates",
         "recommended_next_approval",
         "generated_artifact_paths",
         "artifact_inventory_before",
         "artifact_inventory_after_expected",
-        "result_language_scope",
+        "closed_claims",
         "no_model_vs_baseline_better_worse_claim",
         "no_speedup_latency_throughput_claim",
         "no_lower_higher_ler_claim",
@@ -137,16 +182,37 @@ def main() -> int:
     )
     if list(schema["required_keys"]) != list(required_diag_keys):
         raise AssertionError("future diagnosis JSON schema required_keys mismatch")
+    required_field_values = schema.get("required_field_values", {})
+    if required_field_values.get("schema_version") != "controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison_v0":
+        raise AssertionError("future diagnosis JSON schema required_field_values schema_version mismatch")
+    if required_field_values.get("pipeline_correctness_only") is not True:
+        raise AssertionError("future diagnosis JSON schema required_field_values pipeline_correctness_only mismatch")
+    if required_field_values.get("weak_checkpoint_context") is not True:
+        raise AssertionError("future diagnosis JSON schema required_field_values weak_checkpoint_context mismatch")
+    if required_field_values.get("unavailable_state_is_not_decoder_failure") is not True:
+        raise AssertionError("future diagnosis JSON schema required_field_values unavailable_state_is_not_decoder_failure mismatch")
 
     table_schema = metadata.get("future_comparison_table_schema")
     if not isinstance(table_schema, dict) or "required_columns" not in table_schema:
         raise AssertionError("future comparison table schema malformed")
     required_cols = (
-        "comparison_dimension",
-        "b123_gated_retry_path",
-        "probe_success_path",
-        "gap_identified",
-        "recommended_repair_direction",
+        "case_id",
+        "b123_export_record_mode",
+        "b123_target_available",
+        "b123_model_score_available",
+        "b123_prediction_available",
+        "b123_baseline_context_available",
+        "b123_unavailable_reason_count",
+        "probe_reference_available",
+        "probe_target_path_observed",
+        "probe_score_path_observed",
+        "probe_prediction_path_observed",
+        "probe_training_included",
+        "gated_training_allowed",
+        "likely_blocking_stage",
+        "proposed_next_gate",
+        "pipeline_correctness_only",
+        "weak_checkpoint_context",
     )
     if list(table_schema["required_columns"]) != list(required_cols):
         raise AssertionError("future comparison table schema required_columns mismatch")
