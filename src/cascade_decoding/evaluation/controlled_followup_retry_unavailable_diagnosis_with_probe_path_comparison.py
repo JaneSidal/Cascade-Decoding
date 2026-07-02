@@ -417,6 +417,8 @@ def build_controlled_followup_retry_unavailable_diagnosis_artifact() -> dict:
     return {
         "schema_version": "controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison_v0",
         "artifact_policy": policy["artifact_policy"],
+        "approval_policy": "controlled_b124psxrd_followup_retry_unavailable_diagnosis_approval_gate",
+        "future_execution_policy": policy["artifact_policy"],
         "source_approval_policy": policy["source_approval_policy"],
         "source_retry_policy": policy["source_retry_policy"],
         "source_retry_commit": policy["source_retry_commit"],
@@ -499,7 +501,8 @@ def build_controlled_followup_retry_unavailable_diagnosis_artifact() -> dict:
 
 def validate_controlled_followup_retry_unavailable_diagnosis_artifact(artifact: dict) -> None:
     _REQUIRED_KEYS = [
-        "schema_version", "artifact_policy", "source_approval_policy",
+        "schema_version", "artifact_policy", "approval_policy",
+        "future_execution_policy", "source_approval_policy",
         "source_retry_policy", "source_retry_commit", "source_retry_audit",
         "source_retry_export_record_mode", "source_retry_jsonl_record_count",
         "source_repair_policy", "source_repair_audit",
@@ -510,8 +513,9 @@ def validate_controlled_followup_retry_unavailable_diagnosis_artifact(artifact: 
         "unavailable_state_is_not_decoder_failure",
         "paper_comparison_scope", "paper_reproduction_scope", "paper_outcome_value_usage",
         "approved_retry_inputs", "approved_repair_inputs", "approved_diagnosis_inputs",
-        "approved_probe_reference_inputs", "approved_source_inputs",
-        "approved_probe_source_inputs",
+        "approved_probe_reference_inputs", "approved_probe_reference_inputs_absence_reason",
+        "approved_source_inputs", "approved_probe_source_inputs",
+        "approved_probe_source_inputs_absence_reason",
         "b123_unavailable_reasons_by_case", "b123_unavailable_record_analysis",
         "probe_success_path_summary", "probe_to_gated_path_comparison",
         "probe_success_path_comparison", "integration_gap_hypotheses",
@@ -528,6 +532,14 @@ def validate_controlled_followup_retry_unavailable_diagnosis_artifact(artifact: 
             raise ValueError(f"artifact missing required key: {key}")
     if artifact["schema_version"] != "controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison_v0":
         raise ValueError("artifact schema_version mismatch")
+    if artifact["approval_policy"] != "controlled_b124psxrd_followup_retry_unavailable_diagnosis_approval_gate":
+        raise ValueError("artifact approval_policy mismatch")
+    if artifact["future_execution_policy"] != "controlled_b125psxdi_followup_retry_unavailable_diagnosis_with_probe_path_comparison":
+        raise ValueError("artifact future_execution_policy mismatch")
+    if not artifact.get("approved_probe_reference_inputs") and not artifact.get("approved_probe_reference_inputs_absence_reason"):
+        raise ValueError("artifact missing probe reference absence reason")
+    if not artifact.get("approved_probe_source_inputs") and not artifact.get("approved_probe_source_inputs_absence_reason"):
+        raise ValueError("artifact missing probe source absence reason")
     analysis = artifact.get("b123_unavailable_record_analysis", [])
     if len(analysis) != _EXPECTED_RECORD_COUNT:
         raise ValueError(f"b123_unavailable_record_analysis must have {_EXPECTED_RECORD_COUNT} records, found {len(analysis)}")
@@ -863,6 +875,30 @@ def write_controlled_followup_retry_unavailable_diagnosis_artifacts() -> dict:
     report_text = build_followup_retry_unavailable_diagnosis_report(artifact)
     validate_followup_retry_unavailable_diagnosis_report(report_text)
     art = _artifacts()
+    (art / _B125_DIAG).write_text(json.dumps(artifact, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (art / _B125_TABLE).write_text(table_text, encoding="utf-8")
+    (art / _B125_REPORT).write_text(report_text, encoding="utf-8")
+    _assert_post_inventory()
+    validate_controlled_followup_retry_unavailable_diagnosis_generated_files()
+    return {
+        "json": f"artifacts/{_B125_DIAG}",
+        "csv": f"artifacts/{_B125_TABLE}",
+        "md": f"artifacts/{_B125_REPORT}",
+    }
+
+def repair_controlled_followup_retry_unavailable_diagnosis_artifacts() -> dict:
+    if _artifact_count() != _POST_INVENTORY:
+        raise ValueError("B125PSXDI repair requires artifact inventory 96")
+    art = _artifacts()
+    for ps in (_B125_DIAG, _B125_TABLE, _B125_REPORT):
+        if not (art / ps).is_file():
+            raise FileNotFoundError(f"B125PSXDI repair artifact missing: {ps}")
+    artifact = build_controlled_followup_retry_unavailable_diagnosis_artifact()
+    validate_controlled_followup_retry_unavailable_diagnosis_artifact(artifact)
+    table_text = build_followup_retry_unavailable_probe_path_comparison_table(artifact)
+    validate_followup_retry_unavailable_probe_path_comparison_table(table_text)
+    report_text = build_followup_retry_unavailable_diagnosis_report(artifact)
+    validate_followup_retry_unavailable_diagnosis_report(report_text)
     (art / _B125_DIAG).write_text(json.dumps(artifact, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (art / _B125_TABLE).write_text(table_text, encoding="utf-8")
     (art / _B125_REPORT).write_text(report_text, encoding="utf-8")

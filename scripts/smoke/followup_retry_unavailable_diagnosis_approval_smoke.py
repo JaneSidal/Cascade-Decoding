@@ -35,7 +35,8 @@ _B125_ARTIFACTS = (
 )
 _OPTIONAL_DEBUG_CHECKPOINT = _ARTIFACTS / "checkpoints" / "checkpoint_bounded_retraining_debug.pt"
 
-_EXPECTED_ARTIFACT_COUNT = 93
+_PRE_B125_ARTIFACT_COUNT = 93
+_POST_B125_ARTIFACT_COUNT = 96
 
 
 def _artifact_count() -> int:
@@ -64,15 +65,20 @@ def main() -> int:
         if not path.is_file():
             raise AssertionError("B119PSXDI artifact missing")
 
-    for path in _B125_ARTIFACTS:
-        if path.exists():
-            raise AssertionError("B125PSXDI artifact must not exist yet")
+    artifact_count = _artifact_count()
+    if artifact_count == _PRE_B125_ARTIFACT_COUNT:
+        for path in _B125_ARTIFACTS:
+            if path.exists():
+                raise AssertionError("B125PSXDI artifact must not exist in pre-B125 inventory")
+    elif artifact_count == _POST_B125_ARTIFACT_COUNT:
+        for path in _B125_ARTIFACTS:
+            if not path.is_file():
+                raise AssertionError("B125PSXDI artifact missing in post-B125 inventory")
+    else:
+        raise AssertionError("unexpected artifact inventory count")
 
     if _OPTIONAL_DEBUG_CHECKPOINT.exists():
         raise AssertionError("optional debug checkpoint must remain absent")
-
-    if _artifact_count() != _EXPECTED_ARTIFACT_COUNT:
-        raise AssertionError("unexpected artifact inventory count")
 
     init_text = _EVAL_INIT.read_text(encoding="utf-8")
     if "followup_retry_unavailable_diagnosis_approval" in init_text:
@@ -160,8 +166,10 @@ def main() -> int:
         "approved_repair_inputs",
         "approved_diagnosis_inputs",
         "approved_probe_reference_inputs",
+        "approved_probe_reference_inputs_absence_reason",
         "approved_source_inputs",
         "approved_probe_source_inputs",
+        "approved_probe_source_inputs_absence_reason",
         "b123_unavailable_reasons_by_case",
         "b123_unavailable_record_analysis",
         "probe_success_path_summary",
@@ -274,7 +282,7 @@ def main() -> int:
     if metadata.get("expected_future_artifact_inventory") != 96:
         raise AssertionError("expected future artifact inventory differs")
 
-    if _artifact_count() != _EXPECTED_ARTIFACT_COUNT:
+    if _artifact_count() not in {_PRE_B125_ARTIFACT_COUNT, _POST_B125_ARTIFACT_COUNT}:
         raise AssertionError("artifact count changed during smoke")
 
     _assert_no_repo_bytecode()

@@ -116,6 +116,10 @@ def main() -> int:
     # independent JSON schema audit
     artifact = json.loads(_B125_DIAG.read_text(encoding="utf-8"))
     validate_controlled_followup_retry_unavailable_diagnosis_artifact(artifact)
+    if artifact.get("approval_policy") != "controlled_b124psxrd_followup_retry_unavailable_diagnosis_approval_gate":
+        raise AssertionError("approval_policy mismatch")
+    if artifact.get("future_execution_policy") != "controlled_b125psxdi_followup_retry_unavailable_diagnosis_with_probe_path_comparison":
+        raise AssertionError("future_execution_policy mismatch")
 
     # 8 analysis records
     analysis = artifact.get("b123_unavailable_record_analysis", [])
@@ -132,6 +136,9 @@ def main() -> int:
     if not artifact.get("approved_probe_reference_inputs"):
         if not artifact.get("approved_probe_reference_inputs_absence_reason"):
             raise AssertionError("approved_probe_reference_inputs absent but no absence reason recorded")
+    if not artifact.get("approved_probe_source_inputs"):
+        if not artifact.get("approved_probe_source_inputs_absence_reason"):
+            raise AssertionError("approved_probe_source_inputs absent but no absence reason recorded")
 
     # no execution flags
     if artifact.get("paper_outcome_value_usage") != "forbidden":
