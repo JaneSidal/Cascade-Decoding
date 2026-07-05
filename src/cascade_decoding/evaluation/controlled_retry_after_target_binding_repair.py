@@ -192,6 +192,18 @@ ALLOWED_TARGET_SOURCE_FIELDS: Final[tuple[str, ...]] = (
     "logical_observable_target_if_available",
     "dets_and_obs_observable_slice_if_available",
 )
+TARGET_SOURCE_PAYLOAD_FIELDS: Final[tuple[str, ...]] = (
+    "target_value_if_available",
+    "gt_obs_if_available",
+    "logical_observable_target_if_available",
+    "dets_and_obs_observable_slice_if_available",
+    "selected_target_field_if_available",
+    "target_available",
+    "gt_obs_available",
+    "target_source_provenance",
+    "same_sample_identity",
+    "unavailable_reason_if_no_value",
+)
 FORBIDDEN_TARGET_SOURCE_FIELDS: Final[set[str]] = {
     "model_score",
     "model_score_if_available",
@@ -557,18 +569,145 @@ def _target_candidate_fields(candidate_priority: list[str]) -> list[str]:
     return fields
 
 
+def build_same_sample_target_source_payload(
+    source_record: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a structured target-source payload from a source record."""
+
+    payload = {field: source_record.get(field) for field in TARGET_SOURCE_PAYLOAD_FIELDS}
+    if payload["target_source_provenance"] is None:
+        payload["target_source_provenance"] = source_record.get(
+            "target_source_provenance_if_available"
+        )
+    if payload["same_sample_identity"] is None:
+        payload["same_sample_identity"] = source_record.get(
+            "same_sample_identity_if_available"
+        )
+    if payload["unavailable_reason_if_no_value"] is None:
+        payload["unavailable_reason_if_no_value"] = source_record.get(
+            "missing_target_reason_if_unavailable"
+        )
+    if payload["unavailable_reason_if_no_value"] is None:
+        payload["unavailable_reason_if_no_value"] = {
+            "reason_code": "approved_same_sample_target_source_absent_in_current_inputs",
+            "field": "target_value_if_available",
+            "detail": (
+                "No approved same-sample target source payload value is present "
+                "in this source record."
+            ),
+        }
+
+    if (
+        payload["target_value_if_available"] is None
+        and payload["gt_obs_if_available"] is not None
+    ):
+        payload["target_value_if_available"] = payload["gt_obs_if_available"]
+        if payload["selected_target_field_if_available"] is None:
+            payload["selected_target_field_if_available"] = "gt_obs_if_available"
+    if (
+        payload["target_value_if_available"] is None
+        and payload["logical_observable_target_if_available"] is not None
+    ):
+        payload["target_value_if_available"] = (
+            payload["logical_observable_target_if_available"]
+        )
+        if payload["selected_target_field_if_available"] is None:
+            payload["selected_target_field_if_available"] = (
+                "logical_observable_target_if_available"
+            )
+    if (
+        payload["target_value_if_available"] is None
+        and payload["dets_and_obs_observable_slice_if_available"] is not None
+    ):
+        payload["target_value_if_available"] = (
+            payload["dets_and_obs_observable_slice_if_available"]
+        )
+        payload["gt_obs_if_available"] = (
+            payload["dets_and_obs_observable_slice_if_available"]
+        )
+        if payload["selected_target_field_if_available"] is None:
+            payload["selected_target_field_if_available"] = (
+                "dets_and_obs_observable_slice_if_available"
+            )
+
+    if payload["target_available"] is None:
+        payload["target_available"] = payload["target_value_if_available"] is not None
+    if payload["gt_obs_available"] is None:
+        payload["gt_obs_available"] = payload["gt_obs_if_available"] is not None
+    if payload["target_available"] is False:
+        payload["selected_target_field_if_available"] = None
+    elif payload["selected_target_field_if_available"] is None:
+        payload["selected_target_field_if_available"] = "target_value_if_available"
+    return payload
+
+
+def validate_same_sample_target_source_payload(payload: dict[str, Any]) -> None:
+    """Validate the repaired retry-record target-source input contract."""
+
+    if not set(TARGET_SOURCE_PAYLOAD_FIELDS) <= set(payload):
+        raise ValueError("B137 target-source payload schema mismatch")
+    for field in FORBIDDEN_TARGET_SOURCE_FIELDS:
+        if field in payload:
+            raise ValueError("B137 payload contains forbidden score/prediction field")
+    for field in ALLOWED_TARGET_SOURCE_FIELDS:
+        _json_safe_target_value(payload.get(field))
+    target_available = payload["target_available"]
+    target_value = payload["target_value_if_available"]
+    gt_obs_available = payload["gt_obs_available"]
+    gt_obs_value = payload["gt_obs_if_available"]
+    selected_field = payload["selected_target_field_if_available"]
+    if target_available is not True and target_available is not False:
+        raise ValueError("B137 payload target availability must be boolean")
+    if target_available is True and target_value is None:
+        raise ValueError("B137 payload target flag/value mismatch")
+    if target_available is False and target_value is not None:
+        raise ValueError("B137 payload target flag/value mismatch")
+    if gt_obs_available is not True and gt_obs_available is not False:
+        raise ValueError("B137 payload gt_obs availability must be boolean")
+    if gt_obs_available is True and gt_obs_value is None:
+        raise ValueError("B137 payload gt_obs flag/value mismatch")
+    if gt_obs_available is False and gt_obs_value is not None:
+        raise ValueError("B137 payload gt_obs flag/value mismatch")
+    if target_available is True:
+        if selected_field not in ALLOWED_TARGET_SOURCE_FIELDS:
+            raise ValueError("B137 payload selected field is not approved")
+        if payload.get(selected_field) is None:
+            raise ValueError("B137 payload selected field is null")
+        if not payload.get("target_source_provenance"):
+            raise ValueError("B137 payload provenance missing for target value")
+        same_sample_identity = payload.get("same_sample_identity")
+        if not isinstance(same_sample_identity, dict):
+            raise ValueError("B137 payload same-sample identity missing")
+        if same_sample_identity.get("independent_resampling") != "forbidden":
+            raise ValueError("B137 payload same-sample identity mismatch")
+        if same_sample_identity.get("same_sample") is not True:
+            raise ValueError("B137 payload same-sample flag mismatch")
+    if target_available is False:
+        if selected_field is not None:
+            raise ValueError("B137 payload selected field must be null")
+        if not payload.get("unavailable_reason_if_no_value"):
+            raise ValueError("B137 payload unavailable reason missing")
+
+
 def select_same_sample_target_materialization(
     source_record: dict[str, Any],
     candidate_priority: list[str],
+    target_source_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Select an approved same-sample target value when one is present."""
 
+    payload = (
+        build_same_sample_target_source_payload(source_record)
+        if target_source_payload is None
+        else target_source_payload
+    )
+    validate_same_sample_target_source_payload(payload)
     for field in _target_candidate_fields(candidate_priority):
-        if field not in source_record or source_record[field] is None:
+        if field not in payload or payload[field] is None:
             continue
-        value = _json_safe_target_value(source_record[field])
-        gt_obs = source_record.get("gt_obs_if_available")
-        logical_target = source_record.get("logical_observable_target_if_available")
+        value = _json_safe_target_value(payload[field])
+        gt_obs = payload.get("gt_obs_if_available")
+        logical_target = payload.get("logical_observable_target_if_available")
         if field == "gt_obs_if_available":
             gt_obs = value
         if field == "logical_observable_target_if_available":
@@ -586,6 +725,7 @@ def select_same_sample_target_materialization(
             "selected_target_field_if_available": field,
             "missing_target_reason_if_unavailable": None,
             "same_sample_target_source_status": "materialized_from_approved_source",
+            "target_source_payload": payload,
         }
     return {
         "target_available": False,
@@ -594,15 +734,11 @@ def select_same_sample_target_materialization(
         "gt_obs_if_available": None,
         "logical_observable_target_if_available": None,
         "selected_target_field_if_available": None,
-        "missing_target_reason_if_unavailable": {
-            "reason_code": "approved_same_sample_target_source_absent_in_current_inputs",
-            "field": candidate_priority[0],
-            "detail": (
-                "The repaired contract permits same-sample target materialization, "
-                "but no approved candidate field contains a value in this source record."
-            ),
-        },
+        "missing_target_reason_if_unavailable": payload[
+            "unavailable_reason_if_no_value"
+        ],
         "same_sample_target_source_status": "unavailable_no_approved_value_present",
+        "target_source_payload": payload,
     }
 
 
@@ -618,9 +754,11 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
     source_records = inputs["retry_after_repair_records"]
     records: list[dict[str, Any]] = []
     for source_record in source_records:
+        target_source_payload = build_same_sample_target_source_payload(source_record)
         target_selection = select_same_sample_target_materialization(
             source_record,
             candidate_priority,
+            target_source_payload=target_source_payload,
         )
         unavailable_reasons = [
             {
@@ -670,6 +808,16 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
                 "same_sample_target_source_status": (
                     target_selection["same_sample_target_source_status"]
                 ),
+                "target_source_payload_if_available": (
+                    target_selection["target_source_payload"]
+                ),
+                "target_source_provenance": target_source_payload[
+                    "target_source_provenance"
+                ],
+                "same_sample_identity": target_source_payload[
+                    "same_sample_identity"
+                ],
+                "target_source_input_contract_status": "payload_supported",
                 "unavailable_field_reasons": unavailable_reasons,
                 "observed_structural_consistency": {
                     "status": "PASS",
