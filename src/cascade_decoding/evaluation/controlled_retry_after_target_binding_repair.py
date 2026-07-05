@@ -186,6 +186,24 @@ CLOSED_CLAIMS: Final[tuple[str, ...]] = (
     "no_threshold_optimization_success_claim",
     "no_production_threshold_selection_claim",
 )
+ALLOWED_TARGET_SOURCE_FIELDS: Final[tuple[str, ...]] = (
+    "target_value_if_available",
+    "gt_obs_if_available",
+    "logical_observable_target_if_available",
+    "dets_and_obs_observable_slice_if_available",
+)
+FORBIDDEN_TARGET_SOURCE_FIELDS: Final[set[str]] = {
+    "model_score",
+    "model_score_if_available",
+    "model_score_available",
+    "prediction",
+    "prediction_if_available",
+    "prediction_available",
+    "pred_obs",
+    "pred_obs_if_available",
+    "score",
+    "score_if_available",
+}
 FORBIDDEN_CLAIM_PHRASES: Final[tuple[str, ...]] = (
     "model outperforms baseline",
     "baseline outperforms model",
@@ -381,9 +399,28 @@ def build_retry_execution_status(record_count: int) -> dict[str, Any]:
     }
 
 
-def build_target_gt_obs_binding_validation_status() -> dict[str, Any]:
+def build_target_gt_obs_binding_validation_status(
+    records: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Build target/gt_obs binding validation status."""
 
+    record_count = 0
+    target_materialized_count = 0
+    gt_obs_materialized_count = 0
+    if records is not None:
+        validate_retry_after_target_binding_repair_records(records)
+        record_count = len(records)
+        target_materialized_count = sum(
+            1 for record in records if record["target_available"] is True
+        )
+        gt_obs_materialized_count = sum(
+            1 for record in records if record.get("gt_obs_available") is True
+        )
+    target_availability = "UNAVAILABLE"
+    if record_count and target_materialized_count == record_count:
+        target_availability = "AVAILABLE"
+    elif target_materialized_count:
+        target_availability = "PARTIAL"
     return {
         "status": "PASS",
         "binding_contract_available": True,
@@ -391,24 +428,44 @@ def build_target_gt_obs_binding_validation_status() -> dict[str, Any]:
         "accepted_aliases_validated": True,
         "same_sample_alignment_contract_present": True,
         "record_writer_target_schema_present": True,
-        "target_values_materialized": False,
-        "target_value_availability": "UNAVAILABLE",
+        "target_materialization_contract_repaired": True,
+        "target_values_materialized": target_materialized_count > 0,
+        "target_value_availability": target_availability,
+        "materialized_target_record_count": target_materialized_count,
+        "materialized_gt_obs_record_count": gt_obs_materialized_count,
         "missing_candidate_policy": "preserve_structured_unavailable_reason",
         "no_target_values_invented": True,
         "claim_boundary": CLAIM_BOUNDARY,
     }
 
 
-def build_unavailable_state() -> dict[str, Any]:
+def build_unavailable_state(
+    records: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Build structured unavailable state metadata."""
 
+    if records is not None:
+        validate_retry_after_target_binding_repair_records(records)
+        unavailable_count = sum(
+            1 for record in records if record["target_available"] is False
+        )
+        if unavailable_count == 0:
+            return {
+                "state": "absent",
+                "status": "AVAILABLE",
+                "reason_code": None,
+                "detail": "All bounded records contain approved same-sample targets.",
+                "unavailable_state_is_not_decoder_failure": True,
+                "retry_success_is_not_model_correctness": True,
+                "claim_boundary": CLAIM_BOUNDARY,
+            }
     return {
         "state": "present",
         "status": "UNAVAILABLE",
-        "reason_code": "target_gt_obs_source_candidate_unavailable_after_repair",
+        "reason_code": "approved_same_sample_target_source_absent_in_current_inputs",
         "detail": (
-            "The B135 target/gt_obs binding contract is valid, but no approved "
-            "same-sample target candidate is materialized in read-only inputs."
+            "The target materialization contract is repaired, but no approved "
+            "same-sample target candidate is present in the current read-only inputs."
         ),
         "unavailable_state_is_not_decoder_failure": True,
         "retry_success_is_not_model_correctness": True,
@@ -465,6 +522,90 @@ def build_claim_boundaries() -> dict[str, bool]:
     return {claim: True for claim in CLOSED_CLAIMS}
 
 
+def _json_safe_target_value(value: Any) -> Any:
+    """Return a JSON-safe target value without tensor/array coercion."""
+
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        if value != value:
+            raise ValueError("B137 target value cannot be NaN")
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_json_safe_target_value(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            str(key): _json_safe_target_value(item)
+            for key, item in value.items()
+        }
+    raise TypeError("B137 target value is not JSON-safe")
+
+
+def _target_candidate_fields(candidate_priority: list[str]) -> list[str]:
+    """Return approved candidate fields in validated priority order."""
+
+    fields: list[str] = []
+    for field in candidate_priority + list(ALLOWED_TARGET_SOURCE_FIELDS):
+        if field in FORBIDDEN_TARGET_SOURCE_FIELDS:
+            raise ValueError(
+                "B137 target candidate uses forbidden score/prediction field"
+            )
+        if field not in ALLOWED_TARGET_SOURCE_FIELDS:
+            raise ValueError("B137 target candidate is outside approved source fields")
+        if field not in fields:
+            fields.append(field)
+    return fields
+
+
+def select_same_sample_target_materialization(
+    source_record: dict[str, Any],
+    candidate_priority: list[str],
+) -> dict[str, Any]:
+    """Select an approved same-sample target value when one is present."""
+
+    for field in _target_candidate_fields(candidate_priority):
+        if field not in source_record or source_record[field] is None:
+            continue
+        value = _json_safe_target_value(source_record[field])
+        gt_obs = source_record.get("gt_obs_if_available")
+        logical_target = source_record.get("logical_observable_target_if_available")
+        if field == "gt_obs_if_available":
+            gt_obs = value
+        if field == "logical_observable_target_if_available":
+            logical_target = value
+        if field == "dets_and_obs_observable_slice_if_available":
+            gt_obs = value
+        gt_obs_value = _json_safe_target_value(gt_obs)
+        logical_value = _json_safe_target_value(logical_target)
+        return {
+            "target_available": True,
+            "target_value_if_available": value,
+            "gt_obs_available": gt_obs_value is not None,
+            "gt_obs_if_available": gt_obs_value,
+            "logical_observable_target_if_available": logical_value,
+            "selected_target_field_if_available": field,
+            "missing_target_reason_if_unavailable": None,
+            "same_sample_target_source_status": "materialized_from_approved_source",
+        }
+    return {
+        "target_available": False,
+        "target_value_if_available": None,
+        "gt_obs_available": False,
+        "gt_obs_if_available": None,
+        "logical_observable_target_if_available": None,
+        "selected_target_field_if_available": None,
+        "missing_target_reason_if_unavailable": {
+            "reason_code": "approved_same_sample_target_source_absent_in_current_inputs",
+            "field": candidate_priority[0],
+            "detail": (
+                "The repaired contract permits same-sample target materialization, "
+                "but no approved candidate field contains a value in this source record."
+            ),
+        },
+        "same_sample_target_source_status": "unavailable_no_approved_value_present",
+    }
+
+
 def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
     """Build B137 per-case retry records without model inference."""
 
@@ -477,15 +618,11 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
     source_records = inputs["retry_after_repair_records"]
     records: list[dict[str, Any]] = []
     for source_record in source_records:
+        target_selection = select_same_sample_target_materialization(
+            source_record,
+            candidate_priority,
+        )
         unavailable_reasons = [
-            {
-                "reason_code": "target_gt_obs_source_candidate_unavailable_after_repair",
-                "field": candidate_priority[0],
-                "detail": (
-                    "B135 target/gt_obs source binding contract was validated, "
-                    "but no approved same-sample target candidate was materialized."
-                ),
-            },
             {
                 "reason_code": "score_prediction_repair_not_approved",
                 "field": "model_score_available",
@@ -497,6 +634,11 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
                 "detail": "Model inference is outside the B137 approved boundary.",
             },
         ]
+        if target_selection["missing_target_reason_if_unavailable"] is not None:
+            unavailable_reasons.insert(
+                0,
+                target_selection["missing_target_reason_if_unavailable"],
+            )
         records.append(
             {
                 "case_id": source_record["case_id"],
@@ -506,16 +648,28 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
                 "shot_count_for_case": source_record["shot_count_for_case"],
                 "export_record_mode": EXPORT_RECORD_MODE,
                 "target_binding_validation_status": "PASS",
-                "target_available": False,
-                "target_value_if_available": None,
-                "gt_obs_if_available": None,
-                "logical_observable_target_if_available": None,
+                "target_available": target_selection["target_available"],
+                "target_value_if_available": (
+                    target_selection["target_value_if_available"]
+                ),
+                "gt_obs_available": target_selection["gt_obs_available"],
+                "gt_obs_if_available": target_selection["gt_obs_if_available"],
+                "logical_observable_target_if_available": (
+                    target_selection["logical_observable_target_if_available"]
+                ),
                 "model_score_available": False,
                 "prediction_available": False,
                 "baseline_context_available": False,
                 "target_candidate_source_priority": list(candidate_priority),
-                "selected_target_field_if_available": None,
-                "missing_target_reason_if_unavailable": unavailable_reasons[0],
+                "selected_target_field_if_available": (
+                    target_selection["selected_target_field_if_available"]
+                ),
+                "missing_target_reason_if_unavailable": (
+                    target_selection["missing_target_reason_if_unavailable"]
+                ),
+                "same_sample_target_source_status": (
+                    target_selection["same_sample_target_source_status"]
+                ),
                 "unavailable_field_reasons": unavailable_reasons,
                 "observed_structural_consistency": {
                     "status": "PASS",
@@ -552,8 +706,12 @@ def validate_retry_after_target_binding_repair_records(
         "target_binding_validation_status",
         "target_available",
         "target_value_if_available",
+        "gt_obs_if_available",
+        "logical_observable_target_if_available",
         "model_score_available",
         "prediction_available",
+        "selected_target_field_if_available",
+        "missing_target_reason_if_unavailable",
         "unavailable_field_reasons",
         "observed_structural_consistency",
         "repository_internal_only",
@@ -569,10 +727,41 @@ def validate_retry_after_target_binding_repair_records(
             raise ValueError("B137 record export mode mismatch")
         if record["target_binding_validation_status"] != "PASS":
             raise ValueError("B137 target binding validation mismatch")
-        if record["target_available"] is not False:
-            raise ValueError("B137 must not invent target values")
-        if record["target_value_if_available"] is not None:
-            raise ValueError("B137 target value must remain unavailable")
+        target_available = record["target_available"]
+        target_value = record["target_value_if_available"]
+        gt_obs_available = record.get(
+            "gt_obs_available",
+            record.get("gt_obs_if_available") is not None,
+        )
+        gt_obs_value = record.get("gt_obs_if_available")
+        selected_field = record.get("selected_target_field_if_available")
+        if target_available is not True and target_available is not False:
+            raise ValueError("B137 target availability must be boolean")
+        if target_available is True and target_value is None:
+            raise ValueError("B137 target flag/value mismatch")
+        if target_available is False and target_value is not None:
+            raise ValueError("B137 target flag/value mismatch")
+        if gt_obs_available is not True and gt_obs_available is not False:
+            raise ValueError("B137 gt_obs availability must be boolean")
+        if gt_obs_available is True and gt_obs_value is None:
+            raise ValueError("B137 gt_obs flag/value mismatch")
+        if gt_obs_available is False and gt_obs_value is not None:
+            raise ValueError("B137 gt_obs flag/value mismatch")
+        if selected_field is not None:
+            if selected_field in FORBIDDEN_TARGET_SOURCE_FIELDS:
+                raise ValueError("B137 target value came from forbidden field")
+            if selected_field not in ALLOWED_TARGET_SOURCE_FIELDS:
+                raise ValueError("B137 selected target field is not approved")
+            if record.get(selected_field) is None:
+                raise ValueError("B137 selected target field is null")
+        if target_available is False and not record.get(
+            "missing_target_reason_if_unavailable"
+        ):
+            raise ValueError("B137 missing target reason absent")
+        if target_available is True and record.get(
+            "missing_target_reason_if_unavailable"
+        ) is not None:
+            raise ValueError("B137 available target has missing-target reason")
         if record["model_score_available"] is not False:
             raise ValueError("B137 must not materialize scores")
         if record["prediction_available"] is not False:
@@ -594,7 +783,7 @@ def build_retry_after_target_binding_repair_summary(
     validate_retry_after_target_binding_repair_records(records)
     approval = validate_retry_after_target_binding_repair_approval()
     retry_status = build_retry_execution_status(len(records))
-    target_status = build_target_gt_obs_binding_validation_status()
+    target_status = build_target_gt_obs_binding_validation_status(records)
     summary = {
         "schema_version": SCHEMA_VERSION,
         "artifact_policy": ARTIFACT_POLICY,
@@ -623,7 +812,7 @@ def build_retry_after_target_binding_repair_summary(
         "unavailable_state_is_not_decoder_failure": True,
         "retry_execution_status": retry_status,
         "target_gt_obs_binding_validation_status": target_status,
-        "unavailable_state_if_any": build_unavailable_state(),
+        "unavailable_state_if_any": build_unavailable_state(records),
         "observed_structural_consistency": (
             build_observed_structural_consistency(len(records))
         ),
@@ -669,13 +858,16 @@ def validate_retry_after_target_binding_repair_summary(
     if summary["target_gt_obs_binding_validation_status"]["status"] != "PASS":
         raise ValueError("B137 target binding status mismatch")
     if (
-        summary["target_gt_obs_binding_validation_status"][
-            "target_values_materialized"
-        ]
-        is not False
+        summary["target_gt_obs_binding_validation_status"].get(
+            "target_materialization_contract_repaired"
+        )
+        is not True
     ):
-        raise ValueError("B137 target materialization boundary mismatch")
-    if summary["unavailable_state_if_any"]["status"] != "UNAVAILABLE":
+        raise ValueError("B137 target materialization contract repair missing")
+    if summary["unavailable_state_if_any"]["status"] not in {
+        "UNAVAILABLE",
+        "AVAILABLE",
+    }:
         raise ValueError("B137 unavailable state mismatch")
     for claim in CLOSED_CLAIMS:
         if summary.get("claim_boundaries", {}).get(claim) is not True:
@@ -732,7 +924,7 @@ def validate_retry_after_target_binding_repair_table(text: str) -> None:
     for row in rows:
         if row["target_binding_validation_status"] != "PASS":
             raise ValueError("B137 table target binding status mismatch")
-        if row["target_available"] != "false":
+        if row["target_available"] not in {"false", "true"}:
             raise ValueError("B137 table target availability mismatch")
         if row["pipeline_correctness_only"] != "true":
             raise ValueError("B137 table pipeline flag mismatch")
@@ -767,10 +959,11 @@ def build_retry_after_target_binding_repair_report(summary: dict[str, Any]) -> s
         "",
         "## Target/gt_obs binding validation status",
         "The target/gt_obs binding contract validated as PASS.",
-        "No target values were invented or materialized by B137.",
+        "The repaired validation accepts target materialization only when an approved same-sample source field is present.",
+        "No target values are invented by B137.",
         "",
         "## Unavailable state",
-        "The bounded retry remains in structured unavailable fallback.",
+        "The bounded retry uses structured unavailable fallback when no approved same-sample target source is present.",
         "Unavailable state is not decoder failure.",
         "",
         "## Observed structural consistency",
@@ -816,8 +1009,9 @@ def validate_retry_after_target_binding_repair_report(text: str) -> None:
         "B136PSXTA approval is the controlling input.",
         "Audit-112PSXTA audited the B136PSXTA approval.",
         "B135 target/gt_obs source binding artifacts are read-only inputs.",
-        "No target values were invented or materialized by B137.",
-        "The bounded retry remains in structured unavailable fallback.",
+        "The repaired validation accepts target materialization only when an approved same-sample source field is present.",
+        "No target values are invented by B137.",
+        "The bounded retry uses structured unavailable fallback when no approved same-sample target source is present.",
         "Unavailable state is not decoder failure.",
         "No model inference was run.",
         "No checkpoint was loaded or deserialized.",
