@@ -1198,16 +1198,40 @@ def validate_retry_after_target_binding_repair_report(text: str) -> None:
     _assert_no_forbidden_claim_language(text)
 
 
-def write_retry_after_target_binding_repair_artifacts() -> dict[str, Any]:
+def build_retry_after_target_binding_repair_outputs(
+    target_payloads_by_case_id: Mapping[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Build retry-after outputs while forwarding caller-supplied target payloads."""
+
+    records = build_retry_after_target_binding_repair_records(
+        target_payloads_by_case_id=target_payloads_by_case_id,
+    )
+    summary = build_retry_after_target_binding_repair_summary(records)
+    table = build_retry_after_target_binding_repair_table(summary, records)
+    report = build_retry_after_target_binding_repair_report(summary)
+    return {
+        "records": records,
+        "summary": summary,
+        "table": table,
+        "report": report,
+    }
+
+
+def write_retry_after_target_binding_repair_artifacts(
+    target_payloads_by_case_id: Mapping[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Execute the controlled retry and write exactly four approved artifacts."""
 
     if _artifact_count() != PRE_GENERATION_ARTIFACT_COUNT:
         raise ValueError("B137PSXRE requires pre-generation artifact inventory 112")
     _validate_future_artifacts_absent()
-    records = build_retry_after_target_binding_repair_records()
-    summary = build_retry_after_target_binding_repair_summary(records)
-    table = build_retry_after_target_binding_repair_table(summary, records)
-    report = build_retry_after_target_binding_repair_report(summary)
+    outputs = build_retry_after_target_binding_repair_outputs(
+        target_payloads_by_case_id=target_payloads_by_case_id,
+    )
+    records = outputs["records"]
+    summary = outputs["summary"]
+    table = outputs["table"]
+    report = outputs["report"]
     root = _root()
     for path in GENERATED_ARTIFACT_PATHS:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
