@@ -1,0 +1,85 @@
+{
+  "baseline_comparison_claim": false,
+  "benchmark_claim": false,
+  "claim_scope": "diagnostic only",
+  "diagnostic_config": {
+    "noise": {
+      "after_clifford_depolarization": 0.05,
+      "after_reset_flip_probability": 0.05,
+      "before_measure_flip_probability": 0.05,
+      "before_round_data_depolarization": 0.05
+    },
+    "sample_count": 100,
+    "task": "surface_code:rotated_memory_x"
+  },
+  "failure_count": 114,
+  "gate": "B175PSXTR",
+  "general_ler_claim": false,
+  "limitations": [
+    "bounded diagnostic only",
+    "not a paper-level LER claim",
+    "not a baseline comparison",
+    "not a runtime benchmark",
+    "single deterministic seed",
+    "LER diagnostic uses selected checkpoints only"
+  ],
+  "observed_failure_rate": 0.57,
+  "paper_level_claim": false,
+  "per_distance": {
+    "d3": {
+      "diagnostic_config": {
+        "distance": 3,
+        "noise": {
+          "after_clifford_depolarization": 0.05,
+          "after_reset_flip_probability": 0.05,
+          "before_measure_flip_probability": 0.05,
+          "before_round_data_depolarization": 0.05
+        },
+        "rounds": 3,
+        "seed": 31849,
+        "task": "surface_code:rotated_memory_x"
+      },
+      "failure_count": 55,
+      "observed_failure_rate": 0.55,
+      "sample_count": 100,
+      "selected_checkpoint_source": "artifacts/checkpoints/bounded_sweep_d3_config_b.pt",
+      "success_count": 45,
+      "wilson_95_ci": {
+        "lower": 0.45244603,
+        "upper": 0.64385462
+      }
+    },
+    "d5": {
+      "diagnostic_config": {
+        "distance": 5,
+        "noise": {
+          "after_clifford_depolarization": 0.05,
+          "after_reset_flip_probability": 0.05,
+          "before_measure_flip_probability": 0.05,
+          "before_round_data_depolarization": 0.05
+        },
+        "rounds": 5,
+        "seed": 51849,
+        "task": "surface_code:rotated_memory_x"
+      },
+      "failure_count": 59,
+      "observed_failure_rate": 0.59,
+      "sample_count": 100,
+      "selected_checkpoint_source": "artifacts/checkpoints/bounded_sweep_d5_config_c.pt",
+      "success_count": 41,
+      "wilson_95_ci": {
+        "lower": 0.4920143,
+        "upper": 0.68132687
+      }
+    }
+  },
+  "per_sample_artifact": "artifacts/ler_diagnostics/bounded_sample_epoch_sweep_selected_ler_per_sample.jsonl",
+  "purpose": "bounded LER diagnostic from selected sample/epoch sweep checkpoint",
+  "sample_count": 100,
+  "schema_version": "bounded_sample_epoch_sweep_selected_ler_v0",
+  "success_count": 86,
+  "wilson_95_ci": {
+    "lower": 0.50070488,
+    "upper": 0.63665678
+  }
+}
