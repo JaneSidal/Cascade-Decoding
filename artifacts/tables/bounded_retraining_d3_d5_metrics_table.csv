@@ -1,0 +1,1 @@
+gate,distance,epoch,train_loss,validation_loss,train_accuracy,validation_accuracy,positive_precision,positive_recall,positive_f1,balanced_accuracy,tp,tn,fp,fn,train_sample_count,validation_sample_count,batch_size,seed

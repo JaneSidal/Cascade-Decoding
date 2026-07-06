@@ -1,0 +1,73 @@
+{
+  "benchmark_claim": false,
+  "claim_scope": "diagnostic only",
+  "current_head": "93c885e65342c7ec82907834dd6be2c2f9c6ba49",
+  "distances": [
+    3,
+    5
+  ],
+  "gate": "B174PSXTR",
+  "generated_artifact_paths": [
+    "artifacts/training_diagnostics/bounded_retraining_d3_d5_metrics.json",
+    "artifacts/tables/bounded_retraining_d3_d5_metrics_table.csv",
+    "artifacts/plots/bounded_retraining_d3_d5_loss_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_accuracy_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_positive_metrics_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_balanced_accuracy_curve.png",
+    "artifacts/reports/bounded_retraining_d3_d5_diagnostic_report.md"
+  ],
+  "ler_claim": false,
+  "limitations": [
+    "bounded diagnostic only",
+    "small sample count",
+    "small epoch count",
+    "not a paper-level LER claim",
+    "not a baseline comparison",
+    "not a runtime benchmark"
+  ],
+  "paper_level_claim": false,
+  "per_distance": {
+    "d3": {
+      "epochs": [],
+      "status": "unavailable_missing_runtime_dependency"
+    },
+    "d5": {
+      "epochs": [],
+      "status": "unavailable_missing_runtime_dependency"
+    }
+  },
+  "plots": {
+    "accuracy_curve": "artifacts/plots/bounded_retraining_d3_d5_accuracy_curve.png",
+    "balanced_accuracy_curve": "artifacts/plots/bounded_retraining_d3_d5_balanced_accuracy_curve.png",
+    "loss_curve": "artifacts/plots/bounded_retraining_d3_d5_loss_curve.png",
+    "positive_metrics_curve": "artifacts/plots/bounded_retraining_d3_d5_positive_metrics_curve.png"
+  },
+  "purpose": "bounded retraining diagnostic curves",
+  "schema_version": "bounded_retraining_diagnostic_curves_v0",
+  "source_head": "93c885e65342c7ec82907834dd6be2c2f9c6ba49",
+  "status": "unavailable_missing_runtime_dependency",
+  "training_config": {
+    "batch_size": 8,
+    "max_epochs": 3,
+    "seed": 1740,
+    "train_sample_count": 16,
+    "validation_sample_count": 16
+  },
+  "unavailable_diagnostic": {
+    "failed_preconditions": [
+      "bounded retraining requires torch and stim runtime imports"
+    ],
+    "inspected_source_paths": [
+      "src/cascade_decoding/training/torch_step.py",
+      "src/cascade_decoding/models/torch_cascade.py",
+      "src/cascade_decoding/data/stim_generator.py",
+      "src/cascade_decoding/adapters/stim_supervised.py"
+    ],
+    "missing_files": [],
+    "missing_imports": [
+      "torch",
+      "stim"
+    ],
+    "recommended_repair_boundary": "install or activate the repository runtime with torch and stim, then rerun B174PSXTR without changing claim scope"
+  }
+}
