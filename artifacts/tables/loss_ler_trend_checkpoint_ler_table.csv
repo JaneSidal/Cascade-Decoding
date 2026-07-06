@@ -1,0 +1,13 @@
+gate,distance,checkpoint_epoch,checkpoint_source,ler_sample_count,success_count,failure_count,observed_failure_rate,wilson_lower,wilson_upper
+B177PSXTR,d3,10,artifacts/checkpoints/loss_ler_trend_d3_epoch_010.pt,200,90,110,0.55,0.48075615,0.61735932
+B177PSXTR,d3,20,artifacts/checkpoints/loss_ler_trend_d3_epoch_020.pt,200,90,110,0.55,0.48075615,0.61735932
+B177PSXTR,d3,40,artifacts/checkpoints/loss_ler_trend_d3_epoch_040.pt,200,90,110,0.55,0.48075615,0.61735932
+B177PSXTR,d3,60,artifacts/checkpoints/loss_ler_trend_d3_epoch_060.pt,200,101,99,0.495,0.42645845,0.56373
+B177PSXTR,d3,80,artifacts/checkpoints/loss_ler_trend_d3_epoch_080.pt,200,97,103,0.515,0.44610849,0.58332615
+B177PSXTR,d3,100,artifacts/checkpoints/loss_ler_trend_d3_epoch_100.pt,200,92,108,0.54,0.47082289,0.60766948
+B177PSXTR,d5,10,artifacts/checkpoints/loss_ler_trend_d5_epoch_010.pt,200,96,104,0.52,0.45103785,0.58820834
+B177PSXTR,d5,20,artifacts/checkpoints/loss_ler_trend_d5_epoch_020.pt,200,87,113,0.565,0.49570736,0.63184274
+B177PSXTR,d5,40,artifacts/checkpoints/loss_ler_trend_d5_epoch_040.pt,200,94,106,0.53,0.46091683,0.59795245
+B177PSXTR,d5,60,artifacts/checkpoints/loss_ler_trend_d5_epoch_060.pt,200,93,107,0.535,0.46586647,0.60281436
+B177PSXTR,d5,80,artifacts/checkpoints/loss_ler_trend_d5_epoch_080.pt,200,95,105,0.525,0.45597396,0.59308377
+B177PSXTR,d5,100,artifacts/checkpoints/loss_ler_trend_d5_epoch_100.pt,200,103,97,0.485,0.41667385,0.55389151
