@@ -47,6 +47,10 @@ def _validate_epoch_records(artifact: dict[str, object]) -> None:
 
 def main() -> None:
     root = Path.cwd()
+    generated = b174.run_bounded_retraining_diagnostic_curves()
+    assert generated["status"] == "completed_bounded_retraining_diagnostic_curves"
+    assert generated["actual_retraining_executed"] is True
+
     artifact_path = root / b174.JSON_PATH
     csv_path = root / b174.CSV_PATH
     report_path = root / b174.REPORT_PATH
@@ -65,15 +69,13 @@ def main() -> None:
     artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
     b174.validate_artifact(artifact)
     assert artifact["gate"] == "B174PSXTR"
+    assert artifact["status"] == "completed_bounded_retraining_diagnostic_curves"
+    assert artifact["actual_retraining_executed"] is True
     assert artifact["distances"] == [3, 5]
     assert artifact["paper_level_claim"] is False
     assert artifact["benchmark_claim"] is False
     assert artifact["ler_claim"] is False
     _validate_epoch_records(artifact)
-
-    if artifact["status"] != "completed_bounded_retraining_diagnostic_curves":
-        diag = artifact["unavailable_diagnostic"]
-        assert diag["missing_imports"] or diag["failed_preconditions"]
 
     print("bounded retraining diagnostic curves smoke ok")
 

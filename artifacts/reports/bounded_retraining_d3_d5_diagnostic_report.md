@@ -10,11 +10,24 @@ This is bounded retraining diagnostic only. It checks whether the model learns a
 - This does not compare against published paper results.
 
 ## Status
-- Status: `unavailable_missing_runtime_dependency`
-- Missing imports: ['torch', 'stim']
-- Failed preconditions: ['bounded retraining requires torch and stim runtime imports']
-- Recommended repair boundary: install or activate the repository runtime with torch and stim, then rerun B174PSXTR without changing claim scope
-- Train/validation curves were not computed and no learning claim is made.
+- Status: `completed_bounded_retraining_diagnostic_curves`
+- Real bounded retraining executed: yes
+## d=3 Summary
+- Epochs: 3
+- Train loss: 0.74215817 -> 0.74159807
+- Validation loss: 0.72201937 -> 0.72162879
+- Train accuracy: 0.3125 -> 0.3125
+- Validation accuracy: 0.375 -> 0.375
+- Final positive precision/recall/F1: 0.375 / 1.0 / 0.54545455
+- Final balanced accuracy: 0.5
+## d=5 Summary
+- Epochs: 3
+- Train loss: 0.8064009 -> 0.80433607
+- Validation loss: 0.66237938 -> 0.66255039
+- Train accuracy: 0.3125 -> 0.3125
+- Validation accuracy: 0.625 -> 0.625
+- Final positive precision/recall/F1: 0.0 / 0.0 / 0.0
+- Final balanced accuracy: 0.5
 
 ## Positive-Class Behavior
 Previous bounded diagnostic had TP=0 and FN=4; this gate explicitly flags positive precision, recall, F1, and balanced accuracy.

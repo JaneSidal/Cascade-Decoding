@@ -1,7 +1,8 @@
 {
+  "actual_retraining_executed": true,
   "benchmark_claim": false,
   "claim_scope": "diagnostic only",
-  "current_head": "93c885e65342c7ec82907834dd6be2c2f9c6ba49",
+  "current_head": "a455f776050aab0d400a11934a651b87c3c08d4b",
   "distances": [
     3,
     5
@@ -28,12 +29,102 @@
   "paper_level_claim": false,
   "per_distance": {
     "d3": {
-      "epochs": [],
-      "status": "unavailable_missing_runtime_dependency"
+      "epochs": [
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 1,
+          "fn": 0,
+          "fp": 10,
+          "positive_f1": 0.54545455,
+          "positive_precision": 0.375,
+          "positive_recall": 1.0,
+          "tn": 0,
+          "tp": 6,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.74215817,
+          "validation_accuracy": 0.375,
+          "validation_loss": 0.72201937
+        },
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 2,
+          "fn": 0,
+          "fp": 10,
+          "positive_f1": 0.54545455,
+          "positive_precision": 0.375,
+          "positive_recall": 1.0,
+          "tn": 0,
+          "tp": 6,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.74187768,
+          "validation_accuracy": 0.375,
+          "validation_loss": 0.72182369
+        },
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 3,
+          "fn": 0,
+          "fp": 10,
+          "positive_f1": 0.54545455,
+          "positive_precision": 0.375,
+          "positive_recall": 1.0,
+          "tn": 0,
+          "tp": 6,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.74159807,
+          "validation_accuracy": 0.375,
+          "validation_loss": 0.72162879
+        }
+      ]
     },
     "d5": {
-      "epochs": [],
-      "status": "unavailable_missing_runtime_dependency"
+      "epochs": [
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 1,
+          "fn": 6,
+          "fp": 0,
+          "positive_f1": 0.0,
+          "positive_precision": 0.0,
+          "positive_recall": 0.0,
+          "tn": 10,
+          "tp": 0,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.8064009,
+          "validation_accuracy": 0.625,
+          "validation_loss": 0.66237938
+        },
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 2,
+          "fn": 6,
+          "fp": 0,
+          "positive_f1": 0.0,
+          "positive_precision": 0.0,
+          "positive_recall": 0.0,
+          "tn": 10,
+          "tp": 0,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.80536008,
+          "validation_accuracy": 0.625,
+          "validation_loss": 0.66246617
+        },
+        {
+          "balanced_accuracy": 0.5,
+          "epoch": 3,
+          "fn": 6,
+          "fp": 0,
+          "positive_f1": 0.0,
+          "positive_precision": 0.0,
+          "positive_recall": 0.0,
+          "tn": 10,
+          "tp": 0,
+          "train_accuracy": 0.3125,
+          "train_loss": 0.80433607,
+          "validation_accuracy": 0.625,
+          "validation_loss": 0.66255039
+        }
+      ]
     }
   },
   "plots": {
@@ -44,30 +135,13 @@
   },
   "purpose": "bounded retraining diagnostic curves",
   "schema_version": "bounded_retraining_diagnostic_curves_v0",
-  "source_head": "93c885e65342c7ec82907834dd6be2c2f9c6ba49",
-  "status": "unavailable_missing_runtime_dependency",
+  "source_head": "a455f776050aab0d400a11934a651b87c3c08d4b",
+  "status": "completed_bounded_retraining_diagnostic_curves",
   "training_config": {
     "batch_size": 8,
     "max_epochs": 3,
     "seed": 1740,
     "train_sample_count": 16,
     "validation_sample_count": 16
-  },
-  "unavailable_diagnostic": {
-    "failed_preconditions": [
-      "bounded retraining requires torch and stim runtime imports"
-    ],
-    "inspected_source_paths": [
-      "src/cascade_decoding/training/torch_step.py",
-      "src/cascade_decoding/models/torch_cascade.py",
-      "src/cascade_decoding/data/stim_generator.py",
-      "src/cascade_decoding/adapters/stim_supervised.py"
-    ],
-    "missing_files": [],
-    "missing_imports": [
-      "torch",
-      "stim"
-    ],
-    "recommended_repair_boundary": "install or activate the repository runtime with torch and stim, then rerun B174PSXTR without changing claim scope"
   }
 }
