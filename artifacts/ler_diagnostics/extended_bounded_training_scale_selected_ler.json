@@ -1,0 +1,100 @@
+{
+  "baseline_comparison_claim": false,
+  "benchmark_claim": false,
+  "claim_scope": "diagnostic only",
+  "diagnostic_config": {
+    "noise": {
+      "after_clifford_depolarization": 0.05,
+      "after_reset_flip_probability": 0.05,
+      "before_measure_flip_probability": 0.05,
+      "before_round_data_depolarization": 0.05
+    },
+    "sample_count": 200,
+    "task": "surface_code:rotated_memory_x"
+  },
+  "failure_count": 206,
+  "gate": "B176PSXTR",
+  "general_ler_claim": false,
+  "limitations": [
+    "bounded diagnostic only",
+    "not a paper-level LER claim",
+    "not a baseline comparison",
+    "not a runtime benchmark",
+    "single deterministic seed",
+    "LER diagnostic uses selected checkpoints only",
+    "optional config F was not run in this bounded pass"
+  ],
+  "observed_failure_rate": 0.515,
+  "paper_level_claim": false,
+  "per_distance": {
+    "d3": {
+      "diagnostic_config": {
+        "distance": 3,
+        "noise": {
+          "after_clifford_depolarization": 0.05,
+          "after_reset_flip_probability": 0.05,
+          "before_measure_flip_probability": 0.05,
+          "before_round_data_depolarization": 0.05
+        },
+        "rounds": 3,
+        "seed": 31859,
+        "task": "surface_code:rotated_memory_x"
+      },
+      "failure_count": 100,
+      "observed_failure_rate": 0.5,
+      "sample_count": 200,
+      "selected_checkpoint_source": "artifacts/checkpoints/extended_bounded_training_d3_config_d.pt",
+      "success_count": 100,
+      "wilson_95_ci": {
+        "lower": 0.43136086,
+        "upper": 0.56863914
+      }
+    },
+    "d5": {
+      "diagnostic_config": {
+        "distance": 5,
+        "noise": {
+          "after_clifford_depolarization": 0.05,
+          "after_reset_flip_probability": 0.05,
+          "before_measure_flip_probability": 0.05,
+          "before_round_data_depolarization": 0.05
+        },
+        "rounds": 5,
+        "seed": 51859,
+        "task": "surface_code:rotated_memory_x"
+      },
+      "failure_count": 106,
+      "observed_failure_rate": 0.53,
+      "sample_count": 200,
+      "selected_checkpoint_source": "artifacts/checkpoints/extended_bounded_training_d5_config_e.pt",
+      "success_count": 94,
+      "wilson_95_ci": {
+        "lower": 0.46091683,
+        "upper": 0.59795245
+      }
+    }
+  },
+  "per_sample_artifact": "artifacts/ler_diagnostics/extended_bounded_training_scale_selected_ler_per_sample.jsonl",
+  "previous_gate_comparison": {
+    "d3": {
+      "b175_observed_failure_rate": 0.55,
+      "b176_observed_failure_rate": 0.5,
+      "observed_failure_rate_delta": -0.05,
+      "observed_failure_rate_direction": "improved"
+    },
+    "d5": {
+      "b175_observed_failure_rate": 0.59,
+      "b176_observed_failure_rate": 0.53,
+      "observed_failure_rate_delta": -0.06,
+      "observed_failure_rate_direction": "improved"
+    }
+  },
+  "purpose": "bounded LER diagnostic from selected extended training scale checkpoint",
+  "sample_count": 200,
+  "schema_version": "extended_bounded_training_scale_selected_ler_v0",
+  "success_count": 194,
+  "wilson_95_ci": {
+    "lower": 0.46611356,
+    "upper": 0.56360107
+  }
+}
