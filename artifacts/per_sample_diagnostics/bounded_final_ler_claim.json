@@ -1,0 +1,93 @@
+{
+  "artifact_inventory_after": 192,
+  "artifact_inventory_before": 189,
+  "artifact_inventory_delta": 3,
+  "bounded_ler_style_claim": {
+    "bounded_8_record_diagnostic_ler_like_error_rate": 0.5,
+    "bounded_diagnostic_error_rate": 0.5,
+    "bounded_exact_match_accuracy": 0.5,
+    "claim_status": "BOUNDED_DIAGNOSTIC_CLAIM_ONLY",
+    "claim_text": "The bounded 8-record diagnostic LER-like error rate is 0.5, with bounded exact-match accuracy 0.5, using only the B172 bounded diagnostic metric artifact; this is not paper-level LER, not a benchmark, and not a performance claim."
+  },
+  "bounded_metric_summary": {
+    "accuracy": 0.5,
+    "balanced_accuracy": 0.5,
+    "binary_metric_status": "COMPUTED",
+    "confusion_counts": {
+      "fn": 4,
+      "fp": 0,
+      "tn": 4,
+      "tp": 0
+    },
+    "correct_count": 4,
+    "error_count": 4,
+    "error_rate": 0.5,
+    "f1": null,
+    "incorrect_count": 4,
+    "input_record_count": 8,
+    "metric_blocked_record_count": 0,
+    "metric_computed_record_count": 8,
+    "metric_ready_input_count": 8,
+    "metric_scope": "bounded_8_record_diagnostic_only",
+    "precision": null,
+    "recall": 0.0
+  },
+  "claim_boundary": {
+    "benchmark_claim_allowed": false,
+    "bounded_diagnostic_claim_allowed": true,
+    "comparison_claim_allowed": false,
+    "d7_claim_allowed": false,
+    "full_dataset_claim_allowed": false,
+    "larger_scale_claim_allowed": false,
+    "paper_level_ler_claim_allowed": false,
+    "performance_claim_allowed": false,
+    "threshold_claim_allowed": false
+  },
+  "claim_limitations": [
+    "only 8 bounded records",
+    "not paper-level LER",
+    "not benchmark",
+    "not performance claim",
+    "not d=7",
+    "not threshold sweep",
+    "not full dataset",
+    "not larger-scale evaluation"
+  ],
+  "claim_sample_count": 8,
+  "claim_scope": "bounded_8_record_diagnostic_ler_like_error_rate_only",
+  "current_head": "5a8473cd54cf00ea7b58036a3973af9be1264de9",
+  "gate_id": "B173PSXTR",
+  "generated_artifact_paths": [
+    "artifacts/per_sample_diagnostics/bounded_final_ler_claim.json",
+    "artifacts/tables/bounded_final_ler_claim_table.csv",
+    "artifacts/reports/bounded_final_ler_claim_report.md"
+  ],
+  "input_b172_metric_artifact": "artifacts/per_sample_diagnostics/bounded_metric_computation_and_report_consolidation.json",
+  "recommended_next_actions": [
+    "inspect FN=4 / TP=0 behavior before making broader claims",
+    "optionally run a larger bounded sample in a separate execution gate",
+    "optionally compute confidence intervals only in a separate gate",
+    "optionally plot bounded diagnostic outputs",
+    "do not use this 8-record diagnostic as final paper-level LER"
+  ],
+  "safety_checks": {
+    "metrics_not_recomputed_reason": "bounded_final_claim_summary_only",
+    "metrics_recomputed_in_b173": false,
+    "no_benchmark_timing_d7": true,
+    "no_checkpoint_loading_deserialization": true,
+    "no_docs_regeneration": true,
+    "no_evidence_zip": true,
+    "no_model_inference": true,
+    "no_new_samples": true,
+    "no_paper_comparison": true,
+    "no_performance_claim": true,
+    "no_prediction_or_score_modification": true,
+    "no_raw_tensor_export": true,
+    "no_target_modification": true,
+    "no_torch_stim_pymatching_execution": true,
+    "no_training_retraining": true,
+    "no_zip_regeneration": true
+  },
+  "source_head": "5a8473cd54cf00ea7b58036a3973af9be1264de9",
+  "status": "completed_bounded_final_ler_claim"
+}

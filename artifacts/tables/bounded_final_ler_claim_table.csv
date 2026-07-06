@@ -1,0 +1,2 @@
+claim_scope,claim_sample_count,bounded_diagnostic_error_rate,bounded_8_record_diagnostic_ler_like_error_rate,bounded_exact_match_accuracy,correct_count,incorrect_count,confusion_counts,paper_level_ler_claim_allowed,performance_claim_allowed,benchmark_claim_allowed,bounded_diagnostic_claim_allowed,recommended_next_action
+bounded_8_record_diagnostic_ler_like_error_rate_only,8,0.5,0.5,0.5,4,4,"{""fn"":4,""fp"":0,""tn"":4,""tp"":0}",false,false,false,true,inspect FN=4 / TP=0 behavior before making broader claims
