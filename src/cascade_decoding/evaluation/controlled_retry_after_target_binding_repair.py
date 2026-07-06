@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Mapping
 
 
 SCHEMA_VERSION: Final[str] = "controlled_retry_after_target_binding_repair_v0"
@@ -742,7 +742,23 @@ def select_same_sample_target_materialization(
     }
 
 
-def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
+def _caller_supplied_target_payload(
+    source_record: dict[str, Any],
+    target_payloads_by_case_id: Mapping[str, dict[str, Any]] | None,
+) -> dict[str, Any] | None:
+    """Return an approved caller-supplied target payload for this case, if present."""
+
+    if target_payloads_by_case_id is None:
+        return None
+    payload = target_payloads_by_case_id.get(str(source_record["case_id"]))
+    if payload is not None:
+        validate_same_sample_target_source_payload(payload)
+    return payload
+
+
+def build_retry_after_target_binding_repair_records(
+    target_payloads_by_case_id: Mapping[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """Build B137 per-case retry records without model inference."""
 
     validate_retry_after_target_binding_repair_approval()
@@ -754,7 +770,15 @@ def build_retry_after_target_binding_repair_records() -> list[dict[str, Any]]:
     source_records = inputs["retry_after_repair_records"]
     records: list[dict[str, Any]] = []
     for source_record in source_records:
-        target_source_payload = build_same_sample_target_source_payload(source_record)
+        caller_payload = _caller_supplied_target_payload(
+            source_record,
+            target_payloads_by_case_id,
+        )
+        target_source_payload = (
+            caller_payload
+            if caller_payload is not None
+            else build_same_sample_target_source_payload(source_record)
+        )
         target_selection = select_same_sample_target_materialization(
             source_record,
             candidate_priority,
