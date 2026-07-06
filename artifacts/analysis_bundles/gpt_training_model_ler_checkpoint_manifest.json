@@ -1,0 +1,251 @@
+{
+  "checkpoint_binaries_included_in_main_bundle": false,
+  "checkpoint_count": 22,
+  "checkpoints": [
+    {
+      "config": "A",
+      "distance": 3,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:00.354048+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d3_config_a.pt",
+      "sha256": "d5ea362657bbb640293240f8ed74d34df3ca776ac2312de647e6a98abd19c5d2",
+      "size_bytes": 11999
+    },
+    {
+      "config": "B",
+      "distance": 3,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:03.387012+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d3_config_b.pt",
+      "sha256": "a2475cff21f6799de406f21d38a18003baaacb6a64a44c1f1b4686f948c90bcd",
+      "size_bytes": 11999
+    },
+    {
+      "config": "C",
+      "distance": 3,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:09.770934+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d3_config_c.pt",
+      "sha256": "6b286e698227db96c3db64dfba026a6fc97e6765ff9e4b78648d3f9734d5d952",
+      "size_bytes": 11999
+    },
+    {
+      "config": "A",
+      "distance": 5,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:12.346902+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d5_config_a.pt",
+      "sha256": "6d35dbd053a656737db297435daf6d333eb5d5d810d8c4b4dd351b78c6edd60c",
+      "size_bytes": 11999
+    },
+    {
+      "config": "B",
+      "distance": 5,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:21.004794+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d5_config_b.pt",
+      "sha256": "aa9129e4a9a4c3f99ca77e5dadd0c209925a57d7e1e82c24bced3b32b2e24ee9",
+      "size_bytes": 11999
+    },
+    {
+      "config": "C",
+      "distance": 5,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T14:29:48.832440+00:00",
+      "path": "artifacts/checkpoints/bounded_sweep_d5_config_c.pt",
+      "sha256": "29c94ee14ef468aaed7c01cd3c4ce53d85135c40c1e29a5b630670bd1af14990",
+      "size_bytes": 11999
+    },
+    {
+      "config": "D",
+      "distance": 3,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:00:53.405405+00:00",
+      "path": "artifacts/checkpoints/extended_bounded_training_d3_config_d.pt",
+      "sha256": "40314fb0c865ed6176969ca4b821c0fccb1d7e95f3a4fce49dbfe02d106aeac3",
+      "size_bytes": 12131
+    },
+    {
+      "config": "E",
+      "distance": 3,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:01:28.802679+00:00",
+      "path": "artifacts/checkpoints/extended_bounded_training_d3_config_e.pt",
+      "sha256": "5bf0411038026bf649095635d7ba5c621b66f9ad74a9012803438f8c4ec5fc8a",
+      "size_bytes": 12131
+    },
+    {
+      "config": "D",
+      "distance": 5,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:02:14.256740+00:00",
+      "path": "artifacts/checkpoints/extended_bounded_training_d5_config_d.pt",
+      "sha256": "f960dc7b6d120b692b9b826c74fe0b28654ad39195bff29a839796153c3d4f9f",
+      "size_bytes": 12131
+    },
+    {
+      "config": "E",
+      "distance": 5,
+      "epoch": null,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:06:10.847746+00:00",
+      "path": "artifacts/checkpoints/extended_bounded_training_d5_config_e.pt",
+      "sha256": "82f7faceb3bbebc94db0120f6a0d6dd028909ccc84d2eb77e500ae20add3f830",
+      "size_bytes": 12131
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 10,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:30:02.271950+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_010.pt",
+      "sha256": "c09ebd71078ba5fe2fec4e2906151cfc73c9c9fa79273a512f5213a093aa07d2",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 20,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:30:15.077622+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_020.pt",
+      "sha256": "1a7d3f19225d3667e2c5cd279307667de36e054ebee18f30df6563536206e2bd",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 40,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:30:41.560946+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_040.pt",
+      "sha256": "31759e0fa4a339c00e5de8698c45f07bb642b5662bfcf7f50e6e69508683edac",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 60,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:31:08.458262+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_060.pt",
+      "sha256": "6115014c887d01c5e18d9e0d6352bfa6de2991788b7147ea858d8d3b2a8047fd",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 80,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:31:35.523578+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_080.pt",
+      "sha256": "1516467aa381b149c4b87e16291b942ff1445772f8814726b244624d9cd270c2",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 3,
+      "epoch": 100,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:32:02.484899+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d3_epoch_100.pt",
+      "sha256": "dc4346599dc52321ff4386475b53c060c3ae677f157c01cd7c9fe8d7d75d8b39",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 10,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:32:50.522697+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_010.pt",
+      "sha256": "48e73c8d25ec1c8b1ce79fe744bfa61233d8546a277616dcbd303182e20e5732",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 20,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:33:38.512504+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_020.pt",
+      "sha256": "fb9b0dfa604f2cf70975cdea265e2ee1283a60c79862b768093e438b9bbb0423",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 40,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:35:14.245147+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_040.pt",
+      "sha256": "8fb488b0e09f8662362668da8e65ca165ea292a918a39c1de2ad488a4231bc28",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 60,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:36:50.389806+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_060.pt",
+      "sha256": "2cc684f0c4ab4af8ba308b6d0df450664209c0e9d08cfe699fb54f2cc6e4de94",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 80,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:38:25.186517+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_080.pt",
+      "sha256": "d83e41478b692619a6c6cb3a0fc2f5255833ae78738eda9b05a8e729a6358ee1",
+      "size_bytes": 12021
+    },
+    {
+      "config": null,
+      "distance": 5,
+      "epoch": 100,
+      "exists": true,
+      "included_in_main_bundle": false,
+      "modified_time_utc": "2026-07-06T23:40:00.362237+00:00",
+      "path": "artifacts/checkpoints/loss_ler_trend_d5_epoch_100.pt",
+      "sha256": "2dd23e45051ca22ed120c14ee683914294952455325ba37f469fb37d336fb1e4",
+      "size_bytes": 12021
+    }
+  ],
+  "gate": "B178PSXTR",
+  "purpose": "checkpoint metadata for GPT analysis bundle",
+  "schema_version": "gpt_training_model_ler_checkpoint_manifest_v0"
+}
