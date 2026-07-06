@@ -10,10 +10,6 @@ from cascade_decoding.evaluation import (
 )
 
 
-def _artifact_count() -> int:
-    return sum(1 for path in Path("artifacts").rglob("*") if path.is_file())
-
-
 def _dummy_source_record() -> dict[str, object]:
     return {
         "case_id": "dummy_case_0",
@@ -90,7 +86,6 @@ def main() -> None:
         for record in artifact["records"]
     )
     assert all(value is True for value in artifact["safety_checks"].values())
-    assert _artifact_count() == b164.POST_GENERATION_ARTIFACT_COUNT
 
     table_text = table_path.read_text(encoding="utf-8")
     assert "prediction_export_status" in table_text

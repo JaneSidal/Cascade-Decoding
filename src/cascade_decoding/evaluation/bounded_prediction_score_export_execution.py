@@ -193,7 +193,7 @@ def build_export_record_from_values(
             "remaining_blocker": None,
         }
     )
-    validate_export_records([record])
+    validate_export_record(record)
     return record
 
 
@@ -359,8 +359,8 @@ def build_export_records(
     return records
 
 
-def validate_export_records(records: list[dict[str, Any]]) -> None:
-    """Validate B164 bounded prediction/score export records."""
+def validate_export_record(record: dict[str, Any]) -> None:
+    """Validate one B164 bounded prediction/score export record."""
 
     required = {
         "case_id",
@@ -389,6 +389,43 @@ def validate_export_records(records: list[dict[str, Any]]) -> None:
         "prediction_target_derivation_check",
         "score_target_derivation_check",
     }
+    if not required <= set(record):
+        raise ValueError("B164 export record schema mismatch")
+    exported = record["prediction_present"] and record["score_present"]
+    if exported:
+        if record["prediction_export_status"] != "EXPORTED":
+            raise ValueError("B164 prediction export status mismatch")
+        if record["score_export_status"] != "EXPORTED":
+            raise ValueError("B164 score export status mismatch")
+        if record["prediction_source"] is None or record["score_source"] is None:
+            raise ValueError("B164 exported record source missing")
+        if record["prediction_value"] is not _score_to_prediction(
+            float(record["score_value"])
+        ):
+            raise ValueError("B164 prediction/score threshold mismatch")
+        if record.get("remaining_blocker") is not None:
+            raise ValueError("B164 exported record must not keep blocker")
+    else:
+        if record["prediction_value"] is not None or record["score_value"] is not None:
+            raise ValueError("B164 blocked record must not contain values")
+        if not record.get("remaining_blocker"):
+            raise ValueError("B164 blocked record missing blocker")
+    for key in (
+        "metric_computation_check",
+        "training_check",
+        "benchmark_check",
+        "raw_tensor_export_check",
+        "target_fabrication_check",
+        "prediction_target_derivation_check",
+        "score_target_derivation_check",
+    ):
+        if record[key] != "PASS":
+            raise ValueError(f"B164 safety check mismatch: {key}")
+
+
+def validate_export_records(records: list[dict[str, Any]]) -> None:
+    """Validate B164 bounded prediction/score export record batches."""
+
     if not records:
         raise ValueError("B164 export records missing")
     if len(records) != 8 and not any(
@@ -396,38 +433,7 @@ def validate_export_records(records: list[dict[str, Any]]) -> None:
     ):
         raise ValueError("B164 export records must be bounded to 8 samples")
     for record in records:
-        if not required <= set(record):
-            raise ValueError("B164 export record schema mismatch")
-        exported = record["prediction_present"] and record["score_present"]
-        if exported:
-            if record["prediction_export_status"] != "EXPORTED":
-                raise ValueError("B164 prediction export status mismatch")
-            if record["score_export_status"] != "EXPORTED":
-                raise ValueError("B164 score export status mismatch")
-            if record["prediction_source"] is None or record["score_source"] is None:
-                raise ValueError("B164 exported record source missing")
-            if record["prediction_value"] is not _score_to_prediction(
-                float(record["score_value"])
-            ):
-                raise ValueError("B164 prediction/score threshold mismatch")
-            if record.get("remaining_blocker") is not None:
-                raise ValueError("B164 exported record must not keep blocker")
-        else:
-            if record["prediction_value"] is not None or record["score_value"] is not None:
-                raise ValueError("B164 blocked record must not contain values")
-            if not record.get("remaining_blocker"):
-                raise ValueError("B164 blocked record missing blocker")
-        for key in (
-            "metric_computation_check",
-            "training_check",
-            "benchmark_check",
-            "raw_tensor_export_check",
-            "target_fabrication_check",
-            "prediction_target_derivation_check",
-            "score_target_derivation_check",
-        ):
-            if record[key] != "PASS":
-                raise ValueError(f"B164 safety check mismatch: {key}")
+        validate_export_record(record)
 
 
 def build_export_artifact() -> dict[str, Any]:
