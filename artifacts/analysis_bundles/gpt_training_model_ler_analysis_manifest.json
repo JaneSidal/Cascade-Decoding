@@ -2,7 +2,7 @@
   "baseline_comparison_claim": false,
   "benchmark_claim": false,
   "bundle_path": "artifacts/analysis_bundles/gpt_training_model_ler_analysis_bundle.zip",
-  "bundle_sha256": "d14e7fe884d7ab3fdefbd6ca6cffafcfd155038f1cbb1d30cd385cd473c857d5",
+  "bundle_sha256": "aad3905d911bbadd30b2ed87450c5ac6960309ec1349e2e7f73d2ec9979a12b0",
   "bundle_size_bytes": 152091,
   "checkpoint_binaries_included_in_main_bundle": false,
   "checkpoint_manifest_path": "artifacts/analysis_bundles/gpt_training_model_ler_checkpoint_manifest.json",

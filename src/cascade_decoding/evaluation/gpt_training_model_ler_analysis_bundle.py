@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any, Final
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 SCHEMA_VERSION: Final[str] = "gpt_training_model_ler_analysis_bundle_v0"
@@ -275,7 +275,11 @@ def _write_bundle(zip_members: list[str]) -> None:
         for rel_path in sorted(zip_members):
             if "__pycache__" in rel_path or rel_path.endswith(".pyc"):
                 raise ValueError(f"forbidden cache file in bundle: {rel_path}")
-            archive.write(root / rel_path, arcname=rel_path)
+            info = ZipInfo(rel_path)
+            info.date_time = (2026, 1, 1, 0, 0, 0)
+            info.compress_type = ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, (root / rel_path).read_bytes())
 
 
 def build_gpt_training_model_ler_analysis_bundle() -> dict[str, Any]:
