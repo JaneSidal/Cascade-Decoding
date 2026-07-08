@@ -1,4 +1,4 @@
-"""Smoke for paper-axis bounded failure-rate diagnostics."""
+"""Smoke for compact LER plotting."""
 
 from __future__ import annotations
 
@@ -13,19 +13,20 @@ SRC_ROOT = REPO_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from cascade_decoding.evaluation.paper_axis_diagnostics import (  # noqa: E402
-    DISTANCE_TABLE,
-    FIG1_PDF,
-    FIG1_PNG,
-    FIG2_PDF,
-    FIG2_PNG,
-    FIG3_UNAVAILABLE,
+from cascade_decoding.evaluation.ler_plot import (  # noqa: E402
+    LER_TABLE,
+    LER_VS_D_PDF,
+    LER_VS_D_PNG,
+    LER_VS_D_TABLE,
+    LER_VS_P_PDF,
+    LER_VS_P_PNG,
+    LER_VS_P_TABLE,
     MANIFEST_PATH,
-    P_SWEEP_TABLE,
     REPORT_PATH,
     RUNTIME_TABLE,
-    run_paper_axis_diagnostics,
-    validate_paper_axis_artifact,
+    RUNTIME_UNAVAILABLE,
+    run_ler_plot,
+    validate_ler_plot_artifact,
 )
 
 
@@ -47,18 +48,21 @@ def _assert_pdf(path: Path) -> None:
 
 
 def main() -> None:
-    artifact = run_paper_axis_diagnostics()
-    validate_paper_axis_artifact(artifact)
+    artifact = run_ler_plot()
+    validate_ler_plot_artifact(artifact)
 
-    assert (REPO_ROOT / P_SWEEP_TABLE).is_file()
-    assert (REPO_ROOT / DISTANCE_TABLE).is_file()
+    assert artifact["schema_version"] == "ler_plot_v0"
+    assert artifact["tables"][0] == str(LER_TABLE)
+    assert (REPO_ROOT / LER_TABLE).is_file()
+    assert (REPO_ROOT / LER_VS_P_TABLE).is_file()
+    assert (REPO_ROOT / LER_VS_D_TABLE).is_file()
     assert (REPO_ROOT / RUNTIME_TABLE).is_file()
     assert (REPO_ROOT / REPORT_PATH).is_file()
     assert (REPO_ROOT / MANIFEST_PATH).is_file()
-    assert (REPO_ROOT / FIG3_UNAVAILABLE).is_file()
+    assert (REPO_ROOT / RUNTIME_UNAVAILABLE).is_file()
 
-    p_rows = _read_csv(P_SWEEP_TABLE)
-    d_rows = _read_csv(DISTANCE_TABLE)
+    p_rows = _read_csv(LER_VS_P_TABLE)
+    d_rows = _read_csv(LER_VS_D_TABLE)
     runtime_rows = _read_csv(RUNTIME_TABLE)
     assert p_rows
     assert d_rows
@@ -78,13 +82,13 @@ def main() -> None:
         for row in runtime_rows
     )
 
-    _assert_png(FIG1_PNG)
-    _assert_png(FIG2_PNG)
-    _assert_pdf(FIG1_PDF)
-    _assert_pdf(FIG2_PDF)
-    for figure_path in (FIG1_PNG, FIG1_PDF, FIG2_PNG, FIG2_PDF):
+    _assert_png(LER_VS_P_PNG)
+    _assert_png(LER_VS_D_PNG)
+    _assert_pdf(LER_VS_P_PDF)
+    _assert_pdf(LER_VS_D_PDF)
+    for plot_path in (LER_VS_P_PNG, LER_VS_P_PDF, LER_VS_D_PNG, LER_VS_D_PDF):
         labels = json.loads(
-            (REPO_ROOT / figure_path.with_suffix(figure_path.suffix + ".labels.json"))
+            (REPO_ROOT / plot_path.with_suffix(plot_path.suffix + ".labels.json"))
             .read_text(encoding="utf-8")
         )
         assert labels["x_axis_is_epoch"] is False
@@ -96,7 +100,7 @@ def main() -> None:
     assert "Logical error rate" not in report_text
     assert "No paper-level claim" in report_text
 
-    marker = json.loads((REPO_ROOT / FIG3_UNAVAILABLE).read_text(encoding="utf-8"))
+    marker = json.loads((REPO_ROOT / RUNTIME_UNAVAILABLE).read_text(encoding="utf-8"))
     assert marker["status"] == "UNAVAILABLE"
     assert "same_run_bounded_failure_rate" in marker["reason"]
 
@@ -106,7 +110,7 @@ def main() -> None:
     assert manifest["claim_flags"]["baseline_comparison_claim"] is False
     assert manifest["claim_flags"]["general_ler_claim"] is False
     assert manifest["core_source_preserved"]
-    print("paper axis diagnostics smoke ok")
+    print("evaluate smoke ok")
 
 
 if __name__ == "__main__":

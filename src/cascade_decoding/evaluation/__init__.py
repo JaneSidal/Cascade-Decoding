@@ -15,10 +15,10 @@ __all__ = [
     "evaluate_checkpoint",
     "make_synthetic_interval_record",
     "run_checkpoint_ler_evaluation",
-    "run_paper_axis_diagnostics",
+    "run_ler_plot",
     "validate_checkpoint_ler_artifact",
     "validate_interval_estimate",
-    "validate_paper_axis_artifact",
+    "validate_ler_plot_artifact",
     "validate_synthetic_interval_record",
     "wilson_interval_from_counts",
 ]
@@ -33,8 +33,8 @@ def __getattr__(name: str):
         from cascade_decoding.evaluation import evaluate_observable_decoder as _evaluate
 
         return getattr(_evaluate, name)
-    if name in {"run_paper_axis_diagnostics", "validate_paper_axis_artifact"}:
-        from cascade_decoding.evaluation import paper_axis_diagnostics as _paper_axis
+    if name in {"run_ler_plot", "validate_ler_plot_artifact"}:
+        from cascade_decoding.evaluation import ler_plot as _ler_plot
 
-        return getattr(_paper_axis, name)
+        return getattr(_ler_plot, name)
     raise AttributeError(name)

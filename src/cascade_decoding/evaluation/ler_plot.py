@@ -1,4 +1,4 @@
-"""Extract paper-style diagnostic axes from bounded observable failure artifacts."""
+"""Build compact LER-style tables and plots from bounded failure artifacts."""
 
 from __future__ import annotations
 
@@ -9,23 +9,24 @@ from pathlib import Path
 from typing import Any, Final
 
 
-PAPER_AXIS_ROOT: Final[Path] = Path("artifacts/current/paper_axes")
-TABLE_DIR: Final[Path] = PAPER_AXIS_ROOT / "tables"
-FIGURE_DIR: Final[Path] = PAPER_AXIS_ROOT / "figures"
-REPORT_DIR: Final[Path] = PAPER_AXIS_ROOT / "reports"
+LER_ROOT: Final[Path] = Path("artifacts/current/ler")
+TABLE_DIR: Final[Path] = LER_ROOT / "tables"
+PLOT_DIR: Final[Path] = LER_ROOT / "plots"
+REPORT_DIR: Final[Path] = LER_ROOT / "reports"
 CLEANUP_DIR: Final[Path] = Path("artifacts/cleanup")
 
-P_SWEEP_TABLE: Final[Path] = TABLE_DIR / "paper_axis_p_sweep_table.csv"
-DISTANCE_TABLE: Final[Path] = TABLE_DIR / "paper_axis_distance_scaling_table.csv"
-RUNTIME_TABLE: Final[Path] = TABLE_DIR / "paper_axis_runtime_tradeoff_table.csv"
-FIG1_PNG: Final[Path] = FIGURE_DIR / "fig1_failure_rate_vs_physical_error_rate.png"
-FIG1_PDF: Final[Path] = FIGURE_DIR / "fig1_failure_rate_vs_physical_error_rate.pdf"
-FIG2_PNG: Final[Path] = FIGURE_DIR / "fig2_failure_rate_vs_code_distance.png"
-FIG2_PDF: Final[Path] = FIGURE_DIR / "fig2_failure_rate_vs_code_distance.pdf"
-FIG3_UNAVAILABLE: Final[Path] = FIGURE_DIR / "fig3_failure_rate_vs_runtime.unavailable.json"
-REPORT_PATH: Final[Path] = REPORT_DIR / "paper_axis_diagnostic_report.md"
-MANIFEST_PATH: Final[Path] = CLEANUP_DIR / "paper_axis_cleanup_manifest.json"
-CLEANUP_REPORT_PATH: Final[Path] = CLEANUP_DIR / "paper_axis_cleanup_report.md"
+LER_TABLE: Final[Path] = TABLE_DIR / "ler.csv"
+LER_VS_P_TABLE: Final[Path] = TABLE_DIR / "ler_vs_p.csv"
+LER_VS_D_TABLE: Final[Path] = TABLE_DIR / "ler_vs_d.csv"
+RUNTIME_TABLE: Final[Path] = TABLE_DIR / "runtime.csv"
+LER_VS_P_PNG: Final[Path] = PLOT_DIR / "ler_vs_p.png"
+LER_VS_P_PDF: Final[Path] = PLOT_DIR / "ler_vs_p.pdf"
+LER_VS_D_PNG: Final[Path] = PLOT_DIR / "ler_vs_d.png"
+LER_VS_D_PDF: Final[Path] = PLOT_DIR / "ler_vs_d.pdf"
+RUNTIME_UNAVAILABLE: Final[Path] = PLOT_DIR / "runtime.unavailable.json"
+REPORT_PATH: Final[Path] = REPORT_DIR / "report.md"
+MANIFEST_PATH: Final[Path] = CLEANUP_DIR / "ler_plot_manifest.json"
+CLEANUP_REPORT_PATH: Final[Path] = CLEANUP_DIR / "ler_plot_cleanup_report.md"
 PLOT_STYLE_REFERENCE: Final[str] = "quinoha/EASY_Q plotting/plot_threshold.py"
 
 LER_SOURCES: Final[tuple[Path, ...]] = (
@@ -288,10 +289,10 @@ def _plot_p_sweep(rows: list[FailureRateRow]) -> None:
     try:
         import matplotlib
     except ModuleNotFoundError:
-        _write_minimal_png(FIG1_PNG)
-        _write_minimal_pdf(FIG1_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
-        _write_label_metadata(FIG1_PNG, title=title, xlabel=xlabel, ylabel=ylabel)
-        _write_label_metadata(FIG1_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_minimal_png(LER_VS_P_PNG)
+        _write_minimal_pdf(LER_VS_P_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_label_metadata(LER_VS_P_PNG, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_label_metadata(LER_VS_P_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
         return
 
     matplotlib.use("Agg")
@@ -324,7 +325,7 @@ def _plot_p_sweep(rows: list[FailureRateRow]) -> None:
     ax.grid(True, which="minor", alpha=0.16)
     ax.legend(frameon=False)
     ax.margins(x=0.08, y=0.18)
-    for path in (FIG1_PNG, FIG1_PDF):
+    for path in (LER_VS_P_PNG, LER_VS_P_PDF):
         full_path = _resolve(path)
         full_path.parent.mkdir(parents=True, exist_ok=True)
         fig.tight_layout()
@@ -340,10 +341,10 @@ def _plot_distance_scaling(rows: list[FailureRateRow]) -> None:
     try:
         import matplotlib
     except ModuleNotFoundError:
-        _write_minimal_png(FIG2_PNG)
-        _write_minimal_pdf(FIG2_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
-        _write_label_metadata(FIG2_PNG, title=title, xlabel=xlabel, ylabel=ylabel)
-        _write_label_metadata(FIG2_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_minimal_png(LER_VS_D_PNG)
+        _write_minimal_pdf(LER_VS_D_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_label_metadata(LER_VS_D_PNG, title=title, xlabel=xlabel, ylabel=ylabel)
+        _write_label_metadata(LER_VS_D_PDF, title=title, xlabel=xlabel, ylabel=ylabel)
         return
 
     matplotlib.use("Agg")
@@ -373,7 +374,7 @@ def _plot_distance_scaling(rows: list[FailureRateRow]) -> None:
     ax.grid(True, which="minor", alpha=0.16)
     ax.legend(frameon=False)
     ax.margins(x=0.08, y=0.18)
-    for path in (FIG2_PNG, FIG2_PDF):
+    for path in (LER_VS_D_PNG, LER_VS_D_PDF):
         full_path = _resolve(path)
         full_path.parent.mkdir(parents=True, exist_ok=True)
         fig.tight_layout()
@@ -384,13 +385,13 @@ def _plot_distance_scaling(rows: list[FailureRateRow]) -> None:
 
 def _write_runtime_unavailable_marker(runtime_rows: list[dict[str, Any]]) -> None:
     payload = {
-        "figure": "fig3_failure_rate_vs_runtime",
+        "plot": "runtime",
         "status": "UNAVAILABLE",
         "reason": "runtime_rows_exist_but_are_not_paired_with_same_run_bounded_failure_rate",
         "runtime_row_count": len(runtime_rows),
         "required_y_axis": "Bounded observable-prediction failure rate",
     }
-    full_path = _resolve(FIG3_UNAVAILABLE)
+    full_path = _resolve(RUNTIME_UNAVAILABLE)
     full_path.parent.mkdir(parents=True, exist_ok=True)
     full_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -513,8 +514,8 @@ def _deleted_obsolete_paths() -> list[str]:
     return [str(path) for path in OLD_EPOCH_AXIS_ARTIFACTS if not _resolve(path).exists()]
 
 
-def run_paper_axis_diagnostics() -> dict[str, Any]:
-    """Write paper-axis tables, supported figures, report, and cleanup manifest."""
+def run_ler_plot() -> dict[str, Any]:
+    """Write compact LER-style tables, plots, report, and cleanup manifest."""
 
     rows = load_failure_rate_rows()
     if not rows:
@@ -523,7 +524,7 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
     row_dicts = [_row_dict(row) for row in rows]
     runtime_table_rows = runtime_rows
     _write_csv(
-        P_SWEEP_TABLE,
+        LER_TABLE,
         row_dicts,
         (
             "source_artifact",
@@ -539,7 +540,23 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         ),
     )
     _write_csv(
-        DISTANCE_TABLE,
+        LER_VS_P_TABLE,
+        row_dicts,
+        (
+            "source_artifact",
+            "distance",
+            "physical_error_rate",
+            "bounded_failure_rate",
+            "sample_count",
+            "failure_count",
+            "success_count",
+            "checkpoint_path",
+            "x_axis_scope",
+            "y_axis_label",
+        ),
+    )
+    _write_csv(
+        LER_VS_D_TABLE,
         row_dicts,
         (
             "source_artifact",
@@ -569,27 +586,31 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
     _write_runtime_unavailable_marker(runtime_rows)
     unavailable_figures = [
         {
-            "figure": "fig3_failure_rate_vs_runtime",
+            "plot": "runtime",
             "reason": "runtime data is not paired with same-run bounded failure-rate data",
-            "marker": str(FIG3_UNAVAILABLE),
+            "marker": str(RUNTIME_UNAVAILABLE),
         }
     ]
-    generated_figures = [str(path) for path in (FIG1_PNG, FIG1_PDF, FIG2_PNG, FIG2_PDF)]
+    generated_plots = [
+        str(path)
+        for path in (LER_VS_P_PNG, LER_VS_P_PDF, LER_VS_D_PNG, LER_VS_D_PDF)
+    ]
     manifest = {
-        "schema_version": "paper_axis_cleanup_manifest_v0",
+        "schema_version": "ler_plot_manifest_v0",
         "claim_flags": CLAIM_FLAGS,
         "preserved_files": [
-            str(P_SWEEP_TABLE),
-            str(DISTANCE_TABLE),
+            str(LER_TABLE),
+            str(LER_VS_P_TABLE),
+            str(LER_VS_D_TABLE),
             str(RUNTIME_TABLE),
-            *generated_figures,
-            str(FIG3_UNAVAILABLE),
+            *generated_plots,
+            str(RUNTIME_UNAVAILABLE),
             str(REPORT_PATH),
         ],
         "moved_files": [],
         "deleted_files": _deleted_obsolete_paths(),
         "obsolete_epoch_axis_candidates": _existing_deleted_or_obsolete_paths(),
-        "figures_unavailable_due_to_missing_data": unavailable_figures,
+        "plots_unavailable_due_to_missing_data": unavailable_figures,
         "plot_style_reference": PLOT_STYLE_REFERENCE,
         "core_source_preserved": [
             "src/cascade_decoding/models/",
@@ -602,27 +623,28 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         ],
     }
     report_lines = [
-        "# Paper-Axis Diagnostic Report",
+        "# LER Plot Report",
         "",
         "## Scope",
-        "Paper-style axes extracted from existing bounded observable-prediction failure-rate diagnostics.",
+        "Compact EASY_Q-style LER plotting from existing bounded observable-prediction failure-rate diagnostics.",
         "",
         "## Y-axis wording",
         "Bounded observable-prediction failure rate",
         "",
         "## Generated tables",
-        f"- `{P_SWEEP_TABLE}`",
-        f"- `{DISTANCE_TABLE}`",
+        f"- `{LER_TABLE}`",
+        f"- `{LER_VS_P_TABLE}`",
+        f"- `{LER_VS_D_TABLE}`",
         f"- `{RUNTIME_TABLE}`",
         "",
-        "## Generated figures",
-        *[f"- `{path}`" for path in generated_figures],
+        "## Generated plots",
+        *[f"- `{path}`" for path in generated_plots],
         "",
         "## Plotting reference",
         f"- `{PLOT_STYLE_REFERENCE}`",
         "",
-        "## Unavailable figures",
-        "- `fig3_failure_rate_vs_runtime`: runtime rows exist, but no same-run bounded failure-rate pairing is available.",
+        "## Unavailable plots",
+        "- `runtime`: runtime rows exist, but no same-run bounded failure-rate pairing is available.",
         "",
         "## Claim boundary",
         "No paper-level claim, benchmark claim, baseline-comparison claim, or general LER claim is made.",
@@ -635,9 +657,9 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         encoding="utf-8",
     )
     cleanup_report = [
-        "# Paper-Axis Cleanup Report",
+        "# LER Plot Cleanup Report",
         "",
-        "Epoch/loss/accuracy artifacts are marked as obsolete for paper-axis presentation.",
+        "Epoch/loss/accuracy artifacts are marked as obsolete for LER-style presentation.",
         "No broad artifact deletion is performed by this module.",
         "",
         "Retained axes:",
@@ -650,11 +672,16 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         encoding="utf-8",
     )
     artifact = {
-        "schema_version": "paper_axis_diagnostics_v0",
+        "schema_version": "ler_plot_v0",
         "claim_flags": CLAIM_FLAGS,
-        "paper_axis_tables": [str(P_SWEEP_TABLE), str(DISTANCE_TABLE), str(RUNTIME_TABLE)],
-        "paper_axis_figures": generated_figures,
-        "figures_unavailable_due_to_missing_data": unavailable_figures,
+        "tables": [
+            str(LER_TABLE),
+            str(LER_VS_P_TABLE),
+            str(LER_VS_D_TABLE),
+            str(RUNTIME_TABLE),
+        ],
+        "plots": generated_plots,
+        "plots_unavailable_due_to_missing_data": unavailable_figures,
         "plot_style_reference": PLOT_STYLE_REFERENCE,
         "failure_rate_row_count": len(rows),
         "runtime_row_count": len(runtime_rows),
@@ -662,36 +689,36 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         "manifest_path": str(MANIFEST_PATH),
         "report_path": str(REPORT_PATH),
     }
-    validate_paper_axis_artifact(artifact)
+    validate_ler_plot_artifact(artifact)
     return artifact
 
 
-def validate_paper_axis_artifact(artifact: dict[str, Any]) -> None:
-    """Validate paper-axis output and claim boundaries."""
+def validate_ler_plot_artifact(artifact: dict[str, Any]) -> None:
+    """Validate LER plot output and claim boundaries."""
 
-    if artifact.get("schema_version") != "paper_axis_diagnostics_v0":
-        raise ValueError("unsupported paper-axis schema")
+    if artifact.get("schema_version") != "ler_plot_v0":
+        raise ValueError("unsupported LER plot schema")
     if artifact.get("y_axis_label") != "Bounded observable-prediction failure rate":
         raise ValueError("unsafe y-axis label")
     if any(value is not False for value in artifact["claim_flags"].values()):
         raise ValueError("claim flags must be false")
-    for path_text in artifact["paper_axis_tables"]:
+    for path_text in artifact["tables"]:
         path = Path(path_text)
         if not _resolve(path).is_file():
-            raise ValueError(f"missing paper-axis table: {path}")
-    for path_text in artifact["paper_axis_figures"]:
+            raise ValueError(f"missing LER table: {path}")
+    for path_text in artifact["plots"]:
         path = Path(path_text)
         if not _resolve(path).is_file():
-            raise ValueError(f"missing paper-axis figure: {path}")
+            raise ValueError(f"missing LER plot: {path}")
     for path_text in (artifact["manifest_path"], artifact["report_path"]):
         if not _resolve(Path(path_text)).is_file():
-            raise ValueError(f"missing paper-axis metadata: {path_text}")
+            raise ValueError(f"missing LER metadata: {path_text}")
     if artifact["failure_rate_row_count"] <= 0:
-        raise ValueError("paper-axis diagnostics require failure-rate rows")
+        raise ValueError("LER plot requires failure-rate rows")
 
 
 def main() -> None:
-    run_paper_axis_diagnostics()
+    run_ler_plot()
 
 
 if __name__ == "__main__":
