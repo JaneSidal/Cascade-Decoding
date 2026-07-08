@@ -17,7 +17,7 @@ from cascade_decoding.adapters.stim_supervised import dets_and_obs_to_supervised
 from cascade_decoding.checkpoints.schema import make_minimal_checkpoint_payload
 from cascade_decoding.checkpoints.torch_io import save_checkpoint_payload
 from cascade_decoding.data.stim_generator import make_rotated_memory_circuit, sample_dets_and_obs
-from cascade_decoding.data.stim_surface_adapter import _detector_lattice_coords
+from cascade_decoding.data.stim_surface_adapter import detector_lattice_coords
 from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
 from cascade_decoding.models.torch_cascade import (
     TorchCascadeSurface,
@@ -161,7 +161,7 @@ def make_supervised_tensors(
         num_detectors=sample.num_detectors,
         num_observables=sample.num_observables,
         detector_lattice_shape=geometry.detector_lattice_shape,
-        detector_lattice_coords=_detector_lattice_coords(circuit),
+        detector_lattice_coords=detector_lattice_coords(circuit),
     )
     return (
         geometry,
