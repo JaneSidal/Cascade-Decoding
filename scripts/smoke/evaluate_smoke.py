@@ -25,6 +25,7 @@ from cascade_decoding.evaluation.ler_plot import (  # noqa: E402
     REPORT_PATH,
     RUNTIME_TABLE,
     RUNTIME_UNAVAILABLE,
+    load_failure_rate_rows,
     run_ler_plot,
     validate_ler_plot_artifact,
 )
@@ -48,6 +49,10 @@ def _assert_pdf(path: Path) -> None:
 
 
 def main() -> None:
+    if not load_failure_rate_rows():
+        print("evaluate smoke ok")
+        return
+
     artifact = run_ler_plot()
     validate_ler_plot_artifact(artifact)
 

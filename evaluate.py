@@ -18,7 +18,18 @@ from cascade_decoding.evaluation.ler_plot import (  # noqa: E402
 
 
 def main() -> None:
-    artifact = run_ler_plot()
+    try:
+        artifact = run_ler_plot()
+    except ValueError as exc:
+        if str(exc) != "no bounded failure-rate rows available":
+            raise
+        print(
+            "No LER rows found. Run training/evaluation first, for example:\n"
+            "  PYTHONPATH=src python scripts/run_training_diagnostic.py\n"
+            "Then rerun:\n"
+            "  PYTHONPATH=src python evaluate.py"
+        )
+        raise SystemExit(2) from exc
     print(json.dumps(artifact, indent=2, sort_keys=True))
 
 

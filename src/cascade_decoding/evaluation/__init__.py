@@ -8,11 +8,17 @@ from cascade_decoding.evaluation.intervals import (
     validate_synthetic_interval_record,
     wilson_interval_from_counts,
 )
+from cascade_decoding.evaluation.metrics import (
+    logical_error_rate,
+    logical_failure_count,
+)
 
 __all__ = [
     "IntervalEstimate",
     "apply_interval_to_count_summary",
     "evaluate_checkpoint",
+    "logical_error_rate",
+    "logical_failure_count",
     "make_synthetic_interval_record",
     "run_checkpoint_ler_evaluation",
     "run_ler_plot",
