@@ -95,3 +95,10 @@ Epoch 0 checkpoint was omitted because this checkpoint payload records trained e
 - single deterministic seed
 - LER diagnostic uses scheduled checkpoints only
 - epoch 0 checkpoint was omitted because this checkpoint schema stores trained epoch metadata
+
+## B178 plot readability repair
+- Plots were regenerated from existing JSON artifacts.
+- No training was rerun.
+- No LER diagnostic was rerun.
+- Metrics are unchanged from B177.
+- Regenerated plots now include axis labels, tick labels, legends, titles, and grids.

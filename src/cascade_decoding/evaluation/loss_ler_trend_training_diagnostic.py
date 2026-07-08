@@ -483,7 +483,7 @@ def _write_png(path: Path, pixels: list[list[tuple[int, int, int]]]) -> None:
     png = (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", struct.pack(">IIBBBBB", len(pixels[0]), len(pixels), 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IDAT", zlib.compress(raw, level=0))
         + chunk(b"IEND", b"")
     )
     full_path = _root() / path
@@ -512,23 +512,186 @@ def _draw_line(pixels: list[list[tuple[int, int, int]]], points: list[tuple[int,
                 err += dx
                 y += sy
 
+FONT_5x7: Final[dict[str, tuple[int, ...]]] = {
+    "A": (0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001),
+    "B": (0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110),
+    "C": (0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110),
+    "D": (0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110),
+    "E": (0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111),
+    "F": (0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000),
+    "G": (0b01111, 0b10000, 0b10000, 0b10011, 0b10001, 0b10001, 0b01110),
+    "H": (0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001),
+    "I": (0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
+    "J": (0b00111, 0b00010, 0b00010, 0b00010, 0b10010, 0b10010, 0b01100),
+    "K": (0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001),
+    "L": (0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111),
+    "M": (0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001),
+    "N": (0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001),
+    "O": (0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110),
+    "P": (0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000),
+    "Q": (0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101),
+    "R": (0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001),
+    "S": (0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110),
+    "T": (0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100),
+    "U": (0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110),
+    "V": (0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100),
+    "W": (0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001),
+    "X": (0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001),
+    "Y": (0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100),
+    "Z": (0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111),
+    "0": (0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110),
+    "1": (0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
+    "2": (0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111),
+    "3": (0b11111, 0b00010, 0b00100, 0b00010, 0b00001, 0b10001, 0b01110),
+    "4": (0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010),
+    "5": (0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110),
+    "6": (0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110),
+    "7": (0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000),
+    "8": (0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110),
+    "9": (0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100),
+    "-": (0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000),
+    "=": (0b00000, 0b11111, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000),
+    "/": (0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b00000, 0b00000),
+    ".": (0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100),
+    ",": (0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100, 0b00100),
+    "(": (0b00010, 0b00100, 0b01000, 0b01000, 0b01000, 0b00100, 0b00010),
+    ")": (0b01000, 0b00100, 0b00010, 0b00010, 0b00010, 0b00100, 0b01000),
+}
+
+
+def _set_pixel(pixels: list[list[tuple[int, int, int]]], x: int, y: int, color: tuple[int, int, int]) -> None:
+    if 0 <= y < len(pixels) and 0 <= x < len(pixels[0]):
+        pixels[y][x] = color
+
+
+def _fill_rect(pixels: list[list[tuple[int, int, int]]], x: int, y: int, width: int, height: int, color: tuple[int, int, int]) -> None:
+    for dy in range(height):
+        for dx in range(width):
+            _set_pixel(pixels, x + dx, y + dy, color)
+
+
+def _draw_text(pixels: list[list[tuple[int, int, int]]], x: int, y: int, text: str, color: tuple[int, int, int] = (0, 0, 0)) -> int:
+    x_offset = x
+    for char in text.upper():
+        if char == " ":
+            x_offset += 6
+            continue
+        bitmap = FONT_5x7.get(char)
+        if bitmap is None:
+            x_offset += 6
+            continue
+        for row_index, row_bits in enumerate(bitmap):
+            for col_index in range(5):
+                if (row_bits >> (4 - col_index)) & 1:
+                    _set_pixel(pixels, x_offset + col_index, y + row_index, color)
+        x_offset += 6
+    return x_offset
+
+
+def _draw_text_centered(pixels: list[list[tuple[int, int, int]]], left: int, right: int, y: int, text: str, color: tuple[int, int, int] = (0, 0, 0)) -> None:
+    text_width = sum(6 for _ in text)
+    x = left + max(0, ((right - left + 1) - text_width) // 2)
+    _draw_text(pixels, x, y, text, color)
+
+
+def _try_import_matplotlib() -> Any | None:
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        return plt
+    except Exception:
+        return None
+
 
 def _plot_metric(training: dict[str, Any], path: Path, keys: tuple[str, ...], *, fixed_range: tuple[float, float] | None = None) -> None:
+    plt = _try_import_matplotlib()
+    if plt is not None:
+        _plot_metric_matplotlib(training, path, keys, fixed_range=fixed_range)
+    else:
+        _plot_metric_fallback(training, path, keys, fixed_range=fixed_range)
+
+
+def _plot_metric_matplotlib(training: dict[str, Any], path: Path, keys: tuple[str, ...], *, fixed_range: tuple[float, float] | None = None) -> None:
+    plt = _try_import_matplotlib()
+    if plt is None:
+        _plot_metric_fallback(training, path, keys, fixed_range=fixed_range)
+        return
+
+    label_map = {
+        "train_loss": "train loss",
+        "validation_loss": "validation loss",
+        "train_accuracy": "train accuracy",
+        "validation_accuracy": "validation accuracy",
+        "positive_precision": "positive precision",
+        "positive_recall": "positive recall",
+        "positive_f1": "positive f1",
+        "balanced_accuracy": "balanced accuracy",
+    }
+    fig, ax = plt.subplots(figsize=(10, 6))
+    for distance in DISTANCES:
+        rows = training["per_distance"][f"d{distance}"]["per_config"]["G"]["epochs"]
+        epochs = [int(row["epoch"]) for row in rows]
+        for key in keys:
+            values = [float(row[key]) for row in rows]
+            label = f"d={distance} {label_map.get(key, key)}"
+            linestyle = "--" if key.startswith("validation_") else "-"
+            marker = "o"
+            ax.plot(epochs, values, label=label, linestyle=linestyle, marker=marker)
+    if keys == ("train_accuracy", "validation_accuracy") or keys == ("positive_precision", "positive_recall", "positive_f1") or keys == ("balanced_accuracy",):
+        ax.set_ylim(0.0, 1.0)
+    if keys == ("balanced_accuracy",):
+        ax.axhline(0.5, color="gray", linestyle="--", linewidth=1, label="random/biased baseline")
+    title_map = {
+        ("train_loss", "validation_loss"): "B177 Loss Trend",
+        ("train_accuracy", "validation_accuracy"): "B177 Accuracy Trend",
+        ("positive_precision", "positive_recall", "positive_f1"): "B177 Positive-Class Metrics",
+        ("balanced_accuracy",): "B177 Balanced Accuracy Trend",
+    }
+    title = title_map.get(keys, "B177 Diagnostic Plot")
+    y_label_map = {
+        ("train_loss", "validation_loss"): "BCE loss",
+        ("train_accuracy", "validation_accuracy"): "Accuracy",
+        ("positive_precision", "positive_recall", "positive_f1"): "Metric value",
+        ("balanced_accuracy",): "Balanced accuracy",
+    }
+    ax.set_title(title)
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel(y_label_map.get(keys, "Value"))
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(_root() / path, dpi=160)
+    plt.close(fig)
+
+
+def _plot_metric_fallback(training: dict[str, Any], path: Path, keys: tuple[str, ...], *, fixed_range: tuple[float, float] | None = None) -> None:
     width, height = 760, 420
-    left, right, top, bottom = 56, width - 24, 24, height - 44
+    left, right, top, bottom = 80, width - 28, 42, height - 60
     pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
+    plot_width = right - left
+    plot_height = bottom - top
     for x in range(left, right + 1):
-        pixels[bottom][x] = (0, 0, 0)
+        _set_pixel(pixels, x, bottom, (0, 0, 0))
     for y in range(top, bottom + 1):
-        pixels[y][left] = (0, 0, 0)
-    colors = ((31, 119, 180), (255, 127, 14), (44, 160, 44), (214, 39, 40), (148, 103, 189), (140, 86, 75))
+        _set_pixel(pixels, left, y, (0, 0, 0))
+
+    label_map = {
+        "train_loss": "train loss",
+        "validation_loss": "validation loss",
+        "train_accuracy": "train accuracy",
+        "validation_accuracy": "validation accuracy",
+        "positive_precision": "positive precision",
+        "positive_recall": "positive recall",
+        "positive_f1": "positive f1",
+        "balanced_accuracy": "balanced accuracy",
+    }
     series = []
     for distance in DISTANCES:
-        for config in SWEEP_CONFIGS:
-            epochs = training["per_distance"][f"d{distance}"]["per_config"][str(config["config_id"])]["epochs"]
-            for key in keys:
-                series.append((epochs, key))
-    values = [float(row[key]) for epochs, key in series for row in epochs]
+        rows = training["per_distance"][f"d{distance}"]["per_config"]["G"]["epochs"]
+        for key in keys:
+            series.append((rows, key, f"d={distance} {label_map.get(key, key)}"))
+    values = [float(row[key]) for rows, key, _ in series for row in rows]
     if fixed_range is None:
         min_value, max_value = min(values), max(values)
         if min_value == max_value:
@@ -536,14 +699,364 @@ def _plot_metric(training: dict[str, Any], path: Path, keys: tuple[str, ...], *,
             max_value += 0.1
     else:
         min_value, max_value = fixed_range
-    max_epoch = max(int(row["epoch"]) for epochs, _ in series for row in epochs)
-    for index, (epochs, key) in enumerate(series):
+    if keys == ("train_accuracy", "validation_accuracy") or keys == ("positive_precision", "positive_recall", "positive_f1") or keys == ("balanced_accuracy",):
+        min_value, max_value = 0.0, 1.0
+    max_epoch = max(int(row["epoch"]) for rows, _, _ in series for row in rows)
+
+    y_ticks = []
+    if max_value > min_value:
+        tick_step = (max_value - min_value) / 5
+        y_ticks = [min_value + i * tick_step for i in range(6)]
+    x_ticks = [1, 20, 40, 60, 80, 100]
+    if keys == ("train_accuracy", "validation_accuracy") or keys == ("positive_precision", "positive_recall", "positive_f1") or keys == ("balanced_accuracy",):
+        y_ticks = [i * 0.2 for i in range(6)]
+
+    grid_color = (230, 230, 230)
+    for y_tick in y_ticks:
+        y = bottom - round((y_tick - min_value) / (max_value - min_value) * plot_height)
+        for x in range(left + 1, right + 1):
+            _set_pixel(pixels, x, y, grid_color)
+        for dx in range(-3, 1):
+            _set_pixel(pixels, left + dx, y, (0, 0, 0))
+        _draw_text(pixels, 8, y - 3, f"{y_tick:.2f}")
+    for x_tick in x_ticks:
+        x = left + round((x_tick - 1) / max(1, max_epoch - 1) * plot_width)
+        for y in range(bottom - 3, bottom + 1):
+            _set_pixel(pixels, x, y, (0, 0, 0))
+        label = str(x_tick)
+        _draw_text(pixels, x - len(label) * 3, bottom + 6, label)
+
+    colors = ((31, 119, 180), (255, 127, 14), (44, 160, 44), (214, 39, 40), (148, 103, 189), (140, 86, 75))
+    legend_x = left + 8
+    legend_y = top + 6
+    for index, (rows, key, label) in enumerate(series):
         points = []
-        for row in epochs:
-            x = left + round((int(row["epoch"]) - 1) / max(1, max_epoch - 1) * (right - left))
-            y = bottom - round((float(row[key]) - min_value) / (max_value - min_value) * (bottom - top))
+        for row in rows:
+            x = left + round((int(row["epoch"]) - 1) / max(1, max_epoch - 1) * plot_width)
+            y = bottom - round((float(row[key]) - min_value) / (max_value - min_value) * plot_height)
             points.append((x, y))
-        _draw_line(pixels, points, colors[index % len(colors)])
+        color = colors[index % len(colors)]
+        _draw_line(pixels, points, color)
+        for x, y in points:
+            _fill_rect(pixels, x - 1, y - 1, 3, 3, color)
+        _fill_rect(pixels, legend_x, legend_y + index * 12, 10, 2, color)
+        _draw_text(pixels, legend_x + 14, legend_y + index * 12 - 1, label)
+
+    title_map = {
+        ("train_loss", "validation_loss"): "B177 Loss Trend",
+        ("train_accuracy", "validation_accuracy"): "B177 Accuracy Trend",
+        ("positive_precision", "positive_recall", "positive_f1"): "B177 Positive-Class Metrics",
+        ("balanced_accuracy",): "B177 Balanced Accuracy Trend",
+    }
+    title = title_map.get(keys, "B177 Diagnostic Plot")
+    y_label_map = {
+        ("train_loss", "validation_loss"): "BCE loss",
+        ("train_accuracy", "validation_accuracy"): "Accuracy",
+        ("positive_precision", "positive_recall", "positive_f1"): "Metric value",
+        ("balanced_accuracy",): "Balanced accuracy",
+    }
+    _draw_text_centered(pixels, left, right, 4, title)
+    _draw_text_centered(pixels, left, right, height - 12, "Epoch")
+    _draw_text(pixels, 8, top + plot_height // 2 - 10, y_label_map.get(keys, "Value"))
+    if keys == ("balanced_accuracy",):
+        baseline_y = bottom - round((0.5 - min_value) / (max_value - min_value) * plot_height)
+        for x in range(left + 1, right + 1):
+            _set_pixel(pixels, x, baseline_y, (128, 128, 128))
+        _draw_text(pixels, left + 8, baseline_y - 10, "random/biased baseline")
+    _write_png(path, pixels)
+
+
+def _try_load_json(path: Path) -> dict[str, Any]:
+    return json.loads((_root() / path).read_text(encoding="utf-8"))
+
+
+def _plot_ler_curve(ler: dict[str, Any]) -> None:
+    plt = _try_import_matplotlib()
+    if plt is not None:
+        _plot_ler_curve_matplotlib(ler, plt)
+    else:
+        _plot_ler_curve_fallback(ler)
+
+
+def _plot_ler_curve_matplotlib(ler: dict[str, Any], plt: Any) -> None:
+    fig, ax = plt.subplots(figsize=(10, 6))
+    for distance in DISTANCES:
+        rows = ler["per_distance"][f"d{distance}"]["checkpoint_ler"]
+        epochs = [int(row["checkpoint_epoch"]) for row in rows]
+        rates = [float(row["observed_failure_rate"]) for row in rows]
+        lower_err = [float(row["observed_failure_rate"]) - float(row["wilson_95_ci"]["lower"]) for row in rows]
+        upper_err = [float(row["wilson_95_ci"]["upper"]) - float(row["observed_failure_rate"]) for row in rows]
+        ax.errorbar(epochs, rates, yerr=[lower_err, upper_err], marker="o", capsize=4, label=f"d={distance}")
+    ax.axhline(0.5, color="gray", linestyle="--", linewidth=1, label="random/biased baseline")
+    ax.set_title("B177 Bounded Observable-Prediction Failure Trend")
+    ax.set_xlabel("Checkpoint epoch")
+    ax.set_ylabel("Observed failure rate")
+    ax.set_ylim(0.0, 1.0)
+    ax.set_xticks([10, 20, 40, 60, 80, 100])
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(_root() / LER_PLOT_PATH, dpi=160)
+    plt.close(fig)
+
+
+def _plot_ler_curve_fallback(ler: dict[str, Any]) -> None:
+    width, height = 760, 420
+    left, right, top, bottom = 80, width - 28, 42, height - 60
+    pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
+    plot_width = right - left
+    plot_height = bottom - top
+    for x in range(left, right + 1):
+        _set_pixel(pixels, x, bottom, (0, 0, 0))
+    for y in range(top, bottom + 1):
+        _set_pixel(pixels, left, y, (0, 0, 0))
+
+    colors = ((31, 119, 180), (214, 39, 40), (44, 160, 44), (148, 103, 189))
+    series = []
+    for distance in DISTANCES:
+        rows = ler["per_distance"][f"d{distance}"]["checkpoint_ler"]
+        series.append((rows, f"d={distance}"))
+    x_values = [float(row["checkpoint_epoch"]) for rows, _ in series for row in rows]
+    y_values = [float(row["observed_failure_rate"]) for rows, _ in series for row in rows]
+    min_x, max_x = min(x_values), max(x_values)
+    min_y, max_y = 0.0, 1.0
+    for y_tick in [i * 0.2 for i in range(6)]:
+        y = bottom - round((y_tick - min_y) / (max_y - min_y) * plot_height)
+        for x in range(left + 1, right + 1):
+            _set_pixel(pixels, x, y, (230, 230, 230))
+        for dx in range(-3, 1):
+            _set_pixel(pixels, left + dx, y, (0, 0, 0))
+        _draw_text(pixels, 8, y - 3, f"{y_tick:.1f}")
+    x_ticks = [10, 20, 40, 60, 80, 100]
+    for x_tick in x_ticks:
+        x = left + round((x_tick - min_x) / max(1.0, max_x - min_x) * plot_width)
+        for y in range(bottom - 3, bottom + 1):
+            _set_pixel(pixels, x, y, (0, 0, 0))
+        _draw_text(pixels, x - 6, bottom + 6, str(x_tick))
+    legend_x = left + 8
+    legend_y = top + 6
+    for index, (rows, label) in enumerate(series):
+        point_color = colors[index % len(colors)]
+        points = []
+        for row in rows:
+            x = left + round((float(row["checkpoint_epoch"]) - min_x) / max(1.0, max_x - min_x) * plot_width)
+            y = bottom - round((float(row["observed_failure_rate"]) - min_y) / (max_y - min_y) * plot_height)
+            points.append((x, y))
+        _draw_line(pixels, points, point_color)
+        for (x, y), row in zip(points, rows, strict=True):
+            _fill_rect(pixels, x - 1, y - 1, 3, 3, point_color)
+            y_low = bottom - round((float(row["wilson_95_ci"]["lower"]) - min_y) / (max_y - min_y) * plot_height)
+            y_high = bottom - round((float(row["wilson_95_ci"]["upper"]) - min_y) / (max_y - min_y) * plot_height)
+            _draw_line(pixels, [(x, y_low), (x, y_high)], point_color)
+            for dx in (-2, 2):
+                _draw_line(pixels, [(x + dx, y_low), (x - dx, y_low)], point_color)
+                _draw_line(pixels, [(x + dx, y_high), (x - dx, y_high)], point_color)
+        _fill_rect(pixels, legend_x, legend_y + index * 12, 10, 2, point_color)
+        _draw_text(pixels, legend_x + 14, legend_y + index * 12 - 1, label)
+    baseline_y = bottom - round((0.5 - min_y) / (max_y - min_y) * plot_height)
+    for x in range(left + 1, right + 1):
+        _set_pixel(pixels, x, baseline_y, (128, 128, 128))
+    _draw_text(pixels, left + 8, baseline_y - 10, "random/biased baseline")
+    _draw_text_centered(pixels, left, right, 4, "B177 Bounded Observable-Prediction Failure Trend")
+    _draw_text_centered(pixels, left, right, height - 12, "Checkpoint epoch")
+    _draw_text(pixels, 8, top + plot_height // 2 - 10, "Observed failure rate")
+    _write_png(LER_PLOT_PATH, pixels)
+
+
+def _plot_loss_vs_ler(training: dict[str, Any], ler: dict[str, Any]) -> None:
+    plt = _try_import_matplotlib()
+    if plt is not None:
+        _plot_loss_vs_ler_matplotlib(training, ler, plt)
+    else:
+        _plot_loss_vs_ler_fallback(training, ler)
+
+
+def _plot_loss_vs_ler_matplotlib(training: dict[str, Any], ler: dict[str, Any], plt: Any) -> None:
+    fig, ax = plt.subplots(figsize=(10, 6))
+    for distance in DISTANCES:
+        rows = []
+        for row in ler["per_distance"][f"d{distance}"]["checkpoint_ler"]:
+            training_row = _training_row_by_epoch(training, distance, int(row["checkpoint_epoch"]))
+            rows.append((training_row["validation_loss"], row["observed_failure_rate"], int(row["checkpoint_epoch"])))
+        xs = [float(x) for x, _, _ in rows]
+        ys = [float(y) for _, y, _ in rows]
+        ax.scatter(xs, ys, label=f"d={distance}", marker="o")
+        for x, y, epoch in rows:
+            ax.text(x, y + 0.01, str(epoch), fontsize=8, ha="center")
+    ax.set_title("B177 Validation Loss vs Bounded Failure Rate")
+    ax.set_xlabel("Validation loss")
+    ax.set_ylabel("Observed failure rate")
+    ax.set_ylim(0.0, 1.0)
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(_root() / LOSS_VS_LER_PLOT_PATH, dpi=160)
+    plt.close(fig)
+
+
+def _plot_loss_vs_ler_fallback(training: dict[str, Any], ler: dict[str, Any]) -> None:
+    width, height = 760, 420
+    left, right, top, bottom = 80, width - 28, 42, height - 60
+    pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
+    plot_width = right - left
+    plot_height = bottom - top
+    for x in range(left, right + 1):
+        _set_pixel(pixels, x, bottom, (0, 0, 0))
+    for y in range(top, bottom + 1):
+        _set_pixel(pixels, left, y, (0, 0, 0))
+
+    series = []
+    x_values = []
+    for distance in DISTANCES:
+        points = []
+        for row in ler["per_distance"][f"d{distance}"]["checkpoint_ler"]:
+            training_row = _training_row_by_epoch(training, distance, int(row["checkpoint_epoch"]))
+            x_values.append(float(training_row["validation_loss"]))
+            points.append(
+                {
+                    "x_value": float(training_row["validation_loss"]),
+                    "value": float(row["observed_failure_rate"]),
+                    "epoch": int(row["checkpoint_epoch"]),
+                }
+            )
+        series.append((points, f"d={distance}"))
+    min_x, max_x = min(x_values), max(x_values)
+    min_y, max_y = 0.0, 1.0
+    y_ticks = [i * 0.2 for i in range(6)]
+    for y_tick in y_ticks:
+        y = bottom - round((y_tick - min_y) / (max_y - min_y) * plot_height)
+        for x in range(left + 1, right + 1):
+            _set_pixel(pixels, x, y, (230, 230, 230))
+        for dx in range(-3, 1):
+            _set_pixel(pixels, left + dx, y, (0, 0, 0))
+        _draw_text(pixels, 8, y - 3, f"{y_tick:.1f}")
+    x_ticks = [min_x, (min_x + max_x) / 2, max_x]
+    for x_tick in x_ticks:
+        x = left + round((x_tick - min_x) / max(1.0, max_x - min_x) * plot_width)
+        for y in range(bottom - 3, bottom + 1):
+            _set_pixel(pixels, x, y, (0, 0, 0))
+        _draw_text(pixels, x - 10, bottom + 6, f"{x_tick:.3f}")
+    colors = ((31, 119, 180), (214, 39, 40))
+    legend_x = left + 8
+    legend_y = top + 6
+    for index, (points, label) in enumerate(series):
+        color = colors[index % len(colors)]
+        plot_points = []
+        for row in points:
+            x = left + round((row["x_value"] - min_x) / max(1.0, max_x - min_x) * plot_width)
+            y = bottom - round((row["value"] - min_y) / (max_y - min_y) * plot_height)
+            plot_points.append((x, y, row["epoch"]))
+        for x, y, epoch in plot_points:
+            _fill_rect(pixels, x - 1, y - 1, 3, 3, color)
+            _draw_text(pixels, x + 4, y - 8, str(epoch))
+        _fill_rect(pixels, legend_x, legend_y + index * 12, 10, 2, color)
+        _draw_text(pixels, legend_x + 14, legend_y + index * 12 - 1, label)
+    _draw_text_centered(pixels, left, right, 4, "B177 Validation Loss vs Bounded Failure Rate")
+    _draw_text_centered(pixels, left, right, height - 12, "Validation loss")
+    _draw_text(pixels, 8, top + plot_height // 2 - 10, "Observed failure rate")
+    _write_png(LOSS_VS_LER_PLOT_PATH, pixels)
+
+
+def _plot_rows(
+    path: Path,
+    series: list[tuple[list[dict[str, Any]], str]],
+    *,
+    x_key: str = "epoch",
+    fixed_range: tuple[float, float] | None = None,
+) -> None:
+    plt = _try_import_matplotlib()
+    if plt is not None:
+        _plot_rows_matplotlib(path, series, x_key=x_key, fixed_range=fixed_range, plt=plt)
+    else:
+        _plot_rows_fallback(path, series, x_key=x_key, fixed_range=fixed_range)
+
+
+def _plot_rows_matplotlib(
+    path: Path,
+    series: list[tuple[list[dict[str, Any]], str]],
+    *,
+    x_key: str = "epoch",
+    fixed_range: tuple[float, float] | None = None,
+    plt: Any,
+) -> None:
+    fig, ax = plt.subplots(figsize=(10, 6))
+    for rows, label in series:
+        x_values = [float(row[x_key]) for row in rows]
+        y_values = [float(row["value"]) for row in rows]
+        if any("wilson_95_ci" in row for row in rows):
+            lower_err = [float(row["value"]) - float(row["wilson_95_ci"]["lower"]) for row in rows]
+            upper_err = [float(row["wilson_95_ci"]["upper"]) - float(row["value"]) for row in rows]
+            ax.errorbar(x_values, y_values, yerr=[lower_err, upper_err], marker="o", capsize=4, label=label)
+        else:
+            ax.scatter(x_values, y_values, label=label, marker="o")
+            for x, y, row in zip(x_values, y_values, rows):
+                if "epoch" in row:
+                    ax.text(x, y + 0.01, str(int(row["epoch"])), fontsize=8, ha="center")
+    if fixed_range is not None:
+        ax.set_ylim(*fixed_range)
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(_root() / path, dpi=160)
+    plt.close(fig)
+
+
+def _plot_rows_fallback(
+    path: Path,
+    series: list[tuple[list[dict[str, Any]], str]],
+    *,
+    x_key: str = "epoch",
+    fixed_range: tuple[float, float] | None = None,
+) -> None:
+    width, height = 760, 420
+    left, right, top, bottom = 80, width - 28, 42, height - 60
+    pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
+    plot_width = right - left
+    plot_height = bottom - top
+    for x in range(left, right + 1):
+        _set_pixel(pixels, x, bottom, (0, 0, 0))
+    for y in range(top, bottom + 1):
+        _set_pixel(pixels, left, y, (0, 0, 0))
+    x_values = [float(row[x_key]) for rows, _ in series for row in rows]
+    y_values = [float(row["value"]) for rows, _ in series for row in rows]
+    min_x, max_x = min(x_values), max(x_values)
+    if fixed_range is None:
+        min_y, max_y = min(y_values), max(y_values)
+        if min_y == max_y:
+            min_y -= 0.1
+            max_y += 0.1
+    else:
+        min_y, max_y = fixed_range
+    colors = ((31, 119, 180), (214, 39, 40), (44, 160, 44), (148, 103, 189))
+    y_ticks = [min_y + i * (max_y - min_y) / 5 for i in range(6)]
+    for y_tick in y_ticks:
+        y = bottom - round((y_tick - min_y) / (max_y - min_y) * plot_height)
+        for x in range(left + 1, right + 1):
+            _set_pixel(pixels, x, y, (230, 230, 230))
+        for dx in range(-3, 1):
+            _set_pixel(pixels, left + dx, y, (0, 0, 0))
+        _draw_text(pixels, 8, y - 3, f"{y_tick:.2f}")
+    ticks = [min_x, (min_x + max_x) / 2, max_x]
+    for tick in ticks:
+        x = left + round((tick - min_x) / max(1.0, max_x - min_x) * plot_width)
+        for y in range(bottom - 3, bottom + 1):
+            _set_pixel(pixels, x, y, (0, 0, 0))
+        _draw_text(pixels, x - 10, bottom + 6, f"{tick:.3f}")
+    legend_x = left + 8
+    legend_y = top + 6
+    for index, (rows, label) in enumerate(series):
+        color = colors[index % len(colors)]
+        for row in rows:
+            x = left + round((float(row[x_key]) - min_x) / max(1.0, max_x - min_x) * plot_width)
+            y = bottom - round((float(row["value"]) - min_y) / (max_y - min_y) * plot_height)
+            _fill_rect(pixels, x - 1, y - 1, 3, 3, color)
+            if "epoch" in row:
+                _draw_text(pixels, x + 4, y - 8, str(int(row["epoch"])))
+        _fill_rect(pixels, legend_x, legend_y + index * 12, 10, 2, color)
+        _draw_text(pixels, legend_x + 14, legend_y + index * 12 - 1, label)
+    _draw_text_centered(pixels, left, right, 4, "B177 Validation Loss vs Bounded Failure Rate")
+    _draw_text_centered(pixels, left, right, height - 12, "Validation loss")
+    _draw_text(pixels, 8, top + plot_height // 2 - 10, "Observed failure rate")
     _write_png(path, pixels)
 
 
@@ -722,82 +1235,6 @@ def _trend_direction(values: list[float]) -> str:
     if values[-1] > values[0]:
         return "increased"
     return "unchanged"
-
-
-def _plot_ler_curve(ler: dict[str, Any]) -> None:
-    _plot_rows(
-        LER_PLOT_PATH,
-        [
-            (
-                [
-                    {"epoch": row["checkpoint_epoch"], "value": row["observed_failure_rate"]}
-                    for row in ler["per_distance"][f"d{distance}"]["checkpoint_ler"]
-                ],
-                f"d{distance}",
-            )
-            for distance in DISTANCES
-        ],
-        fixed_range=(0.0, 1.0),
-    )
-
-
-def _plot_loss_vs_ler(training: dict[str, Any], ler: dict[str, Any]) -> None:
-    series = []
-    for distance in DISTANCES:
-        points = []
-        for row in ler["per_distance"][f"d{distance}"]["checkpoint_ler"]:
-            training_row = _training_row_by_epoch(training, distance, int(row["checkpoint_epoch"]))
-            points.append(
-                {
-                    "epoch": row["checkpoint_epoch"],
-                    "value": row["observed_failure_rate"],
-                    "x_value": training_row["validation_loss"],
-                }
-            )
-        series.append((points, f"d{distance}"))
-    _plot_rows(LOSS_VS_LER_PLOT_PATH, series, x_key="x_value", fixed_range=(0.0, 1.0))
-
-
-def _plot_rows(
-    path: Path,
-    series: list[tuple[list[dict[str, Any]], str]],
-    *,
-    x_key: str = "epoch",
-    fixed_range: tuple[float, float] | None = None,
-) -> None:
-    width, height = 760, 420
-    left, right, top, bottom = 56, width - 24, 24, height - 44
-    pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
-    for x in range(left, right + 1):
-        pixels[bottom][x] = (0, 0, 0)
-    for y in range(top, bottom + 1):
-        pixels[y][left] = (0, 0, 0)
-    colors = ((31, 119, 180), (214, 39, 40), (44, 160, 44), (148, 103, 189))
-    x_values = [float(row[x_key]) for rows, _ in series for row in rows]
-    y_values = [float(row["value"]) for rows, _ in series for row in rows]
-    min_x, max_x = min(x_values), max(x_values)
-    if min_x == max_x:
-        min_x -= 0.1
-        max_x += 0.1
-    if fixed_range is None:
-        min_y, max_y = min(y_values), max(y_values)
-        if min_y == max_y:
-            min_y -= 0.1
-            max_y += 0.1
-    else:
-        min_y, max_y = fixed_range
-    for index, (rows, _) in enumerate(series):
-        points = []
-        for row in rows:
-            x = left + round((float(row[x_key]) - min_x) / (max_x - min_x) * (right - left))
-            y = bottom - round((float(row["value"]) - min_y) / (max_y - min_y) * (bottom - top))
-            points.append((x, y))
-            for dx in range(-2, 3):
-                for dy in range(-2, 3):
-                    if 0 <= y + dy < height and 0 <= x + dx < width:
-                        pixels[y + dy][x + dx] = colors[index % len(colors)]
-        _draw_line(pixels, points, colors[index % len(colors)])
-    _write_png(path, pixels)
 
 
 def _write_report(training: dict[str, Any], ler: dict[str, Any]) -> None:
@@ -980,6 +1417,47 @@ def run_loss_ler_trend_training_diagnostic() -> dict[str, Any]:
     _write_report(training, ler)
     validate_generated_files()
     return {"training": training, "ler": ler}
+
+
+def regenerate_loss_ler_trend_plots_from_existing_artifacts() -> dict[str, Any]:
+    training = _try_load_json(TRAINING_JSON_PATH)
+    ler = _try_load_json(LER_JSON_PATH)
+    validate_training_artifact(training)
+    validate_ler_artifact(ler)
+
+    plot_paths = [
+        LOSS_PLOT_PATH,
+        ACCURACY_PLOT_PATH,
+        POSITIVE_PLOT_PATH,
+        BALANCED_PLOT_PATH,
+        LER_PLOT_PATH,
+        LOSS_VS_LER_PLOT_PATH,
+    ]
+    _plot_metric(training, LOSS_PLOT_PATH, ("train_loss", "validation_loss"))
+    _plot_metric(
+        training,
+        ACCURACY_PLOT_PATH,
+        ("train_accuracy", "validation_accuracy"),
+        fixed_range=(0.0, 1.0),
+    )
+    _plot_metric(
+        training,
+        POSITIVE_PLOT_PATH,
+        ("positive_precision", "positive_recall", "positive_f1"),
+        fixed_range=(0.0, 1.0),
+    )
+    _plot_metric(training, BALANCED_PLOT_PATH, ("balanced_accuracy",), fixed_range=(0.0, 1.0))
+    _plot_ler_curve(ler)
+    _plot_loss_vs_ler(training, ler)
+
+    for path in plot_paths:
+        if not (_root() / path).is_file():
+            raise FileNotFoundError(str(path))
+    return {
+        "training_rerun": False,
+        "ler_rerun": False,
+        "plots_regenerated": [str(path) for path in plot_paths],
+    }
 
 
 def main() -> None:
