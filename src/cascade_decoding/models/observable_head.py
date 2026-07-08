@@ -1,4 +1,4 @@
-"""Optional PyTorch observable head module."""
+"""Observable-logit head module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -7,19 +7,19 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class TorchObservableHeadConfig:
+class ObservableHeadConfig:
     """Configuration for observable logit head."""
 
     hidden_dim: int
     temporal_aggregation: str = "last"
 
 
-class TorchObservableHead(nn.Module):
+class ObservableHead(nn.Module):
     """Convert pooled logical-support hidden states into observable logits."""
 
-    config: TorchObservableHeadConfig
+    config: ObservableHeadConfig
 
-    def __init__(self, config: TorchObservableHeadConfig) -> None:
+    def __init__(self, config: ObservableHeadConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -52,6 +52,6 @@ class TorchObservableHead(nn.Module):
 
 
 __all__ = [
-    "TorchObservableHeadConfig",
-    "TorchObservableHead",
+    "ObservableHeadConfig",
+    "ObservableHead",
 ]

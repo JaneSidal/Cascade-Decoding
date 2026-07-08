@@ -13,9 +13,9 @@ import torch
 
 from cascade_decoding.checkpoints.torch_io import load_checkpoint_payload
 from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
-from cascade_decoding.models.torch_cascade import (
-    TorchCascadeSurface,
-    TorchCascadeSurfaceConfig,
+from cascade_decoding.models.cascade_surface_decoder import (
+    CascadeSurfaceDecoder,
+    CascadeSurfaceDecoderConfig,
 )
 from cascade_decoding.training.train_observable_decoder import (
     CURRENT_ROOT,
@@ -51,7 +51,7 @@ def wilson_interval(failures: int, total: int, z: float = 1.959963984540054) -> 
     }
 
 
-def _load_model_from_checkpoint(checkpoint_path: Path) -> tuple[dict[str, Any], TorchCascadeSurface]:
+def _load_model_from_checkpoint(checkpoint_path: Path) -> tuple[dict[str, Any], CascadeSurfaceDecoder]:
     payload = load_checkpoint_payload(_resolve(checkpoint_path))
     geometry_config = payload["geometry_config"]
     model_config = payload["model_config"]
@@ -60,9 +60,9 @@ def _load_model_from_checkpoint(checkpoint_path: Path) -> tuple[dict[str, Any], 
         rounds=int(geometry_config["rounds"]),
         memory_basis=MemoryBasis.X_MEMORY,
     )
-    model = TorchCascadeSurface(
+    model = CascadeSurfaceDecoder(
         geometry=geometry,
-        config=TorchCascadeSurfaceConfig(
+        config=CascadeSurfaceDecoderConfig(
             hidden_dim=int(model_config["hidden_dim"]),
             num_conv_layers=int(model_config["num_conv_layers"]),
             conv_kernel_size=int(model_config.get("conv_kernel_size", 3)),

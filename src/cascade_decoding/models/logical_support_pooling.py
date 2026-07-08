@@ -1,4 +1,4 @@
-"""Optional PyTorch logical-support pooling module."""
+"""Logical-support pooling module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -9,24 +9,24 @@ from cascade_decoding.geometry import SurfaceCodeGeometry
 
 
 @dataclass(frozen=True)
-class TorchLogicalSupportPoolingConfig:
+class LogicalSupportPoolingConfig:
     """Configuration for logical-support pooling."""
 
     hidden_dim: int
     aggregation: str = "mean"
 
 
-class TorchLogicalSupportPooling(nn.Module):
+class LogicalSupportPooling(nn.Module):
     """Pool data-qubit hidden features over logical observable supports."""
 
     geometry: SurfaceCodeGeometry
-    config: TorchLogicalSupportPoolingConfig
+    config: LogicalSupportPoolingConfig
 
     def __init__(
         self,
         *,
         geometry: SurfaceCodeGeometry,
-        config: TorchLogicalSupportPoolingConfig,
+        config: LogicalSupportPoolingConfig,
     ) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
@@ -86,6 +86,6 @@ class TorchLogicalSupportPooling(nn.Module):
 
 
 __all__ = [
-    "TorchLogicalSupportPoolingConfig",
-    "TorchLogicalSupportPooling",
+    "LogicalSupportPoolingConfig",
+    "LogicalSupportPooling",
 ]

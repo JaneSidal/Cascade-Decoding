@@ -19,9 +19,9 @@ from cascade_decoding.checkpoints.torch_io import save_checkpoint_payload
 from cascade_decoding.data.stim_generator import make_rotated_memory_circuit, sample_dets_and_obs
 from cascade_decoding.data.stim_surface_adapter import detector_lattice_coords
 from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
-from cascade_decoding.models.torch_cascade import (
-    TorchCascadeSurface,
-    TorchCascadeSurfaceConfig,
+from cascade_decoding.models.cascade_surface_decoder import (
+    CascadeSurfaceDecoder,
+    CascadeSurfaceDecoderConfig,
 )
 
 
@@ -170,12 +170,12 @@ def make_supervised_tensors(
     )
 
 
-def build_observable_decoder(config: ObservableTrainingConfig, geometry: Any) -> TorchCascadeSurface:
-    """Build the current TorchCascadeSurface observable decoder."""
+def build_observable_decoder(config: ObservableTrainingConfig, geometry: Any) -> CascadeSurfaceDecoder:
+    """Build the current Cascade surface-code observable decoder."""
 
-    return TorchCascadeSurface(
+    return CascadeSurfaceDecoder(
         geometry=geometry,
-        config=TorchCascadeSurfaceConfig(
+        config=CascadeSurfaceDecoderConfig(
             hidden_dim=config.hidden_dim,
             num_conv_layers=config.num_conv_layers,
             conv_kernel_size=config.conv_kernel_size,
@@ -205,7 +205,7 @@ def _checkpoint_payload(
     *,
     config: ObservableTrainingConfig,
     geometry: Any,
-    model: TorchCascadeSurface,
+    model: CascadeSurfaceDecoder,
     distance: int,
     epoch_row: dict[str, Any],
     git_head: str,
@@ -218,7 +218,7 @@ def _checkpoint_payload(
     }
     return make_minimal_checkpoint_payload(
         git_commit=git_head,
-        model_class="TorchCascadeSurface",
+        model_class="CascadeSurfaceDecoder",
         model_config=model_config,
         model_state_dict=model.state_dict(),
         training_config={
@@ -243,7 +243,11 @@ def _checkpoint_payload(
         data_config={"task": config.task, "noise": dict(DEFAULT_NOISE if config.noise is None else config.noise)},
         task_config={"task": config.task},
         threshold_config={"threshold": 0.0, "logit_threshold_rule": "logits >= threshold"},
-        dependency_versions={"torch": str(torch.__version__)},
+        dependency_versions={
+            "torch": str(torch.__version__),
+            "model_backend": "torch",
+            "implementation": "pytorch_nn_module",
+        },
         random_seed_info={"seed": config.seed},
         notes="Core observable-decoder checkpoint; diagnostic only; no paper-level claim.",
     )

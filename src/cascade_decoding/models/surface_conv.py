@@ -1,4 +1,4 @@
-"""Optional PyTorch Surface Conv3D backbone module."""
+"""Surface-code Conv3D backbone module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -7,7 +7,7 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class TorchSurfaceConv3DBackboneConfig:
+class SurfaceConv3DBackboneConfig:
     """Configuration for a shape-preserving Conv3D backbone."""
 
     hidden_dim: int
@@ -16,12 +16,12 @@ class TorchSurfaceConv3DBackboneConfig:
     activation: str = "relu"
 
 
-class TorchSurfaceConv3DBackbone(nn.Module):
+class SurfaceConv3DBackbone(nn.Module):
     """Shape-preserving Conv3D backbone for hidden detector-lattice tensors."""
 
-    config: TorchSurfaceConv3DBackboneConfig
+    config: SurfaceConv3DBackboneConfig
 
-    def __init__(self, config: TorchSurfaceConv3DBackboneConfig) -> None:
+    def __init__(self, config: SurfaceConv3DBackboneConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -65,6 +65,6 @@ class TorchSurfaceConv3DBackbone(nn.Module):
 
 
 __all__ = [
-    "TorchSurfaceConv3DBackboneConfig",
-    "TorchSurfaceConv3DBackbone",
+    "SurfaceConv3DBackboneConfig",
+    "SurfaceConv3DBackbone",
 ]

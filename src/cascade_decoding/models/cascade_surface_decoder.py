@@ -1,4 +1,4 @@
-"""Optional PyTorch CascadeSurface forward module."""
+"""Cascade surface-code decoder module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -6,30 +6,30 @@ import torch
 from torch import nn
 
 from cascade_decoding.geometry import SurfaceCodeGeometry
-from cascade_decoding.models.torch_embedding import (
-    TorchDetectorEmbedding,
-    TorchDetectorEmbeddingConfig,
+from cascade_decoding.models.check_to_data_scatter import (
+    CheckToDataScatter,
+    CheckToDataScatterConfig,
 )
-from cascade_decoding.models.torch_head import (
-    TorchObservableHead,
-    TorchObservableHeadConfig,
+from cascade_decoding.models.detector_embedding import (
+    DetectorEmbedding,
+    DetectorEmbeddingConfig,
 )
-from cascade_decoding.models.torch_pooling import (
-    TorchLogicalSupportPooling,
-    TorchLogicalSupportPoolingConfig,
+from cascade_decoding.models.logical_support_pooling import (
+    LogicalSupportPooling,
+    LogicalSupportPoolingConfig,
 )
-from cascade_decoding.models.torch_scatter import (
-    TorchCheckToDataScatter,
-    TorchCheckToDataScatterConfig,
+from cascade_decoding.models.observable_head import (
+    ObservableHead,
+    ObservableHeadConfig,
 )
-from cascade_decoding.models.torch_surface_conv import (
-    TorchSurfaceConv3DBackbone,
-    TorchSurfaceConv3DBackboneConfig,
+from cascade_decoding.models.surface_conv import (
+    SurfaceConv3DBackbone,
+    SurfaceConv3DBackboneConfig,
 )
 
 
 @dataclass(frozen=True)
-class TorchCascadeSurfaceConfig:
+class CascadeSurfaceDecoderConfig:
     """Configuration for the integrated CascadeSurface forward module."""
 
     hidden_dim: int
@@ -42,17 +42,17 @@ class TorchCascadeSurfaceConfig:
     temporal_aggregation: str = "last"
 
 
-class TorchCascadeSurface(nn.Module):
-    """Compose optional PyTorch CascadeSurface components and return logits."""
+class CascadeSurfaceDecoder(nn.Module):
+    """Compose Cascade surface-code decoder components and return logits."""
 
     geometry: SurfaceCodeGeometry
-    config: TorchCascadeSurfaceConfig
+    config: CascadeSurfaceDecoderConfig
 
     def __init__(
         self,
         *,
         geometry: SurfaceCodeGeometry,
-        config: TorchCascadeSurfaceConfig,
+        config: CascadeSurfaceDecoderConfig,
     ) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
@@ -80,36 +80,36 @@ class TorchCascadeSurface(nn.Module):
 
         self.geometry = geometry
         self.config = config
-        self.embedding = TorchDetectorEmbedding(
-            TorchDetectorEmbeddingConfig(
+        self.embedding = DetectorEmbedding(
+            DetectorEmbeddingConfig(
                 hidden_dim=config.hidden_dim,
                 num_detector_values=config.num_detector_values,
             )
         )
-        self.backbone = TorchSurfaceConv3DBackbone(
-            TorchSurfaceConv3DBackboneConfig(
+        self.backbone = SurfaceConv3DBackbone(
+            SurfaceConv3DBackboneConfig(
                 hidden_dim=config.hidden_dim,
                 num_layers=config.num_conv_layers,
                 kernel_size=config.conv_kernel_size,
                 activation=config.activation,
             )
         )
-        self.scatter = TorchCheckToDataScatter(
+        self.scatter = CheckToDataScatter(
             geometry=geometry,
-            config=TorchCheckToDataScatterConfig(
+            config=CheckToDataScatterConfig(
                 hidden_dim=config.hidden_dim,
                 aggregation=config.check_to_data_aggregation,
             ),
         )
-        self.pooling = TorchLogicalSupportPooling(
+        self.pooling = LogicalSupportPooling(
             geometry=geometry,
-            config=TorchLogicalSupportPoolingConfig(
+            config=LogicalSupportPoolingConfig(
                 hidden_dim=config.hidden_dim,
                 aggregation=config.logical_support_aggregation,
             ),
         )
-        self.head = TorchObservableHead(
-            TorchObservableHeadConfig(
+        self.head = ObservableHead(
+            ObservableHeadConfig(
                 hidden_dim=config.hidden_dim,
                 temporal_aggregation=config.temporal_aggregation,
             )
@@ -137,6 +137,6 @@ class TorchCascadeSurface(nn.Module):
 
 
 __all__ = [
-    "TorchCascadeSurfaceConfig",
-    "TorchCascadeSurface",
+    "CascadeSurfaceDecoderConfig",
+    "CascadeSurfaceDecoder",
 ]

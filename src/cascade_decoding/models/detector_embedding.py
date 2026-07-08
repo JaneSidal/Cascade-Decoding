@@ -1,4 +1,4 @@
-"""Optional PyTorch detector-event embedding module."""
+"""Detector-event embedding module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -7,19 +7,19 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class TorchDetectorEmbeddingConfig:
+class DetectorEmbeddingConfig:
     """Configuration for detector-event embedding."""
 
     hidden_dim: int
     num_detector_values: int = 2
 
 
-class TorchDetectorEmbedding(nn.Module):
+class DetectorEmbedding(nn.Module):
     """Embed detector-event values into channel-first hidden tensors."""
 
-    config: TorchDetectorEmbeddingConfig
+    config: DetectorEmbeddingConfig
 
-    def __init__(self, config: TorchDetectorEmbeddingConfig) -> None:
+    def __init__(self, config: DetectorEmbeddingConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -50,6 +50,6 @@ class TorchDetectorEmbedding(nn.Module):
 
 
 __all__ = [
-    "TorchDetectorEmbeddingConfig",
-    "TorchDetectorEmbedding",
+    "DetectorEmbeddingConfig",
+    "DetectorEmbedding",
 ]

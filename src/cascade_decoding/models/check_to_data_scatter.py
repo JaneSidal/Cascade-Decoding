@@ -1,4 +1,4 @@
-"""Optional PyTorch check-to-data scatter module."""
+"""Check-to-data scatter module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
@@ -9,24 +9,24 @@ from cascade_decoding.geometry import SurfaceCodeGeometry
 
 
 @dataclass(frozen=True)
-class TorchCheckToDataScatterConfig:
+class CheckToDataScatterConfig:
     """Configuration for check-to-data scatter."""
 
     hidden_dim: int
     aggregation: str = "mean"
 
 
-class TorchCheckToDataScatter(nn.Module):
+class CheckToDataScatter(nn.Module):
     """Scatter check-lattice hidden features to data-qubit hidden features."""
 
     geometry: SurfaceCodeGeometry
-    config: TorchCheckToDataScatterConfig
+    config: CheckToDataScatterConfig
 
     def __init__(
         self,
         *,
         geometry: SurfaceCodeGeometry,
-        config: TorchCheckToDataScatterConfig,
+        config: CheckToDataScatterConfig,
     ) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
@@ -97,6 +97,6 @@ class TorchCheckToDataScatter(nn.Module):
 
 
 __all__ = [
-    "TorchCheckToDataScatterConfig",
-    "TorchCheckToDataScatter",
+    "CheckToDataScatterConfig",
+    "CheckToDataScatter",
 ]
