@@ -7,19 +7,19 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class DetectorEmbeddingConfig:
+class EmbeddingConfig:
     """Configuration for detector-event embedding."""
 
     hidden_dim: int
     num_detector_values: int = 2
 
 
-class DetectorEmbedding(nn.Module):
+class Embedding(nn.Module):
     """Embed detector-event values into channel-first hidden tensors."""
 
-    config: DetectorEmbeddingConfig
+    config: EmbeddingConfig
 
-    def __init__(self, config: DetectorEmbeddingConfig) -> None:
+    def __init__(self, config: EmbeddingConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -50,6 +50,6 @@ class DetectorEmbedding(nn.Module):
 
 
 __all__ = [
-    "DetectorEmbeddingConfig",
-    "DetectorEmbedding",
+    "EmbeddingConfig",
+    "Embedding",
 ]

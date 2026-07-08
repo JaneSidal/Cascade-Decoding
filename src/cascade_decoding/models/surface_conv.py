@@ -7,7 +7,7 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class SurfaceConv3DBackboneConfig:
+class SurfaceConvConfig:
     """Configuration for a shape-preserving Conv3D backbone."""
 
     hidden_dim: int
@@ -16,12 +16,12 @@ class SurfaceConv3DBackboneConfig:
     activation: str = "relu"
 
 
-class SurfaceConv3DBackbone(nn.Module):
+class SurfaceConv(nn.Module):
     """Shape-preserving Conv3D backbone for hidden detector-lattice tensors."""
 
-    config: SurfaceConv3DBackboneConfig
+    config: SurfaceConvConfig
 
-    def __init__(self, config: SurfaceConv3DBackboneConfig) -> None:
+    def __init__(self, config: SurfaceConvConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -65,6 +65,6 @@ class SurfaceConv3DBackbone(nn.Module):
 
 
 __all__ = [
-    "SurfaceConv3DBackboneConfig",
-    "SurfaceConv3DBackbone",
+    "SurfaceConvConfig",
+    "SurfaceConv",
 ]

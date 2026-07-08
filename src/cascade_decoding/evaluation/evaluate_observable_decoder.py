@@ -69,7 +69,17 @@ def _load_model_from_checkpoint(checkpoint_path: Path) -> tuple[dict[str, Any], 
             temporal_aggregation=str(model_config.get("temporal_aggregation", "last")),
         ),
     )
-    model.load_state_dict(payload["model_state_dict"])
+    state_dict = dict(payload["model_state_dict"])
+    if any(key.startswith("backbone.") for key in state_dict):
+        state_dict = {
+            (
+                "surface_conv." + key.removeprefix("backbone.")
+                if key.startswith("backbone.")
+                else key
+            ): value
+            for key, value in state_dict.items()
+        }
+    model.load_state_dict(state_dict)
     model.eval()
     return payload, model
 

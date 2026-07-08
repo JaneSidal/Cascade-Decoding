@@ -7,19 +7,19 @@ from torch import nn
 
 
 @dataclass(frozen=True)
-class ObservableHeadConfig:
+class HeadConfig:
     """Configuration for observable logit head."""
 
     hidden_dim: int
     temporal_aggregation: str = "last"
 
 
-class ObservableHead(nn.Module):
+class Head(nn.Module):
     """Convert pooled logical-support hidden states into observable logits."""
 
-    config: ObservableHeadConfig
+    config: HeadConfig
 
-    def __init__(self, config: ObservableHeadConfig) -> None:
+    def __init__(self, config: HeadConfig) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
             raise ValueError("hidden_dim must be positive")
@@ -52,6 +52,6 @@ class ObservableHead(nn.Module):
 
 
 __all__ = [
-    "ObservableHeadConfig",
-    "ObservableHead",
+    "HeadConfig",
+    "Head",
 ]

@@ -9,24 +9,24 @@ from cascade_decoding.geometry import SurfaceCodeGeometry
 
 
 @dataclass(frozen=True)
-class CheckToDataScatterConfig:
+class ScatterConfig:
     """Configuration for check-to-data scatter."""
 
     hidden_dim: int
     aggregation: str = "mean"
 
 
-class CheckToDataScatter(nn.Module):
+class Scatter(nn.Module):
     """Scatter check-lattice hidden features to data-qubit hidden features."""
 
     geometry: SurfaceCodeGeometry
-    config: CheckToDataScatterConfig
+    config: ScatterConfig
 
     def __init__(
         self,
         *,
         geometry: SurfaceCodeGeometry,
-        config: CheckToDataScatterConfig,
+        config: ScatterConfig,
     ) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
@@ -97,6 +97,6 @@ class CheckToDataScatter(nn.Module):
 
 
 __all__ = [
-    "CheckToDataScatterConfig",
-    "CheckToDataScatter",
+    "ScatterConfig",
+    "Scatter",
 ]

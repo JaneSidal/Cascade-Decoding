@@ -6,25 +6,25 @@ import torch
 from torch import nn
 
 from cascade_decoding.geometry import SurfaceCodeGeometry
-from cascade_decoding.models.check_to_data_scatter import (
-    CheckToDataScatter,
-    CheckToDataScatterConfig,
+from cascade_decoding.models.embedding import (
+    Embedding,
+    EmbeddingConfig,
 )
-from cascade_decoding.models.detector_embedding import (
-    DetectorEmbedding,
-    DetectorEmbeddingConfig,
+from cascade_decoding.models.head import (
+    Head,
+    HeadConfig,
 )
-from cascade_decoding.models.logical_support_pooling import (
-    LogicalSupportPooling,
-    LogicalSupportPoolingConfig,
+from cascade_decoding.models.pooling import (
+    Pooling,
+    PoolingConfig,
 )
-from cascade_decoding.models.observable_head import (
-    ObservableHead,
-    ObservableHeadConfig,
+from cascade_decoding.models.scatter import (
+    Scatter,
+    ScatterConfig,
 )
 from cascade_decoding.models.surface_conv import (
-    SurfaceConv3DBackbone,
-    SurfaceConv3DBackboneConfig,
+    SurfaceConv,
+    SurfaceConvConfig,
 )
 
 
@@ -80,36 +80,36 @@ class CascadeSurfaceDecoder(nn.Module):
 
         self.geometry = geometry
         self.config = config
-        self.embedding = DetectorEmbedding(
-            DetectorEmbeddingConfig(
+        self.embedding = Embedding(
+            EmbeddingConfig(
                 hidden_dim=config.hidden_dim,
                 num_detector_values=config.num_detector_values,
             )
         )
-        self.backbone = SurfaceConv3DBackbone(
-            SurfaceConv3DBackboneConfig(
+        self.surface_conv = SurfaceConv(
+            SurfaceConvConfig(
                 hidden_dim=config.hidden_dim,
                 num_layers=config.num_conv_layers,
                 kernel_size=config.conv_kernel_size,
                 activation=config.activation,
             )
         )
-        self.scatter = CheckToDataScatter(
+        self.scatter = Scatter(
             geometry=geometry,
-            config=CheckToDataScatterConfig(
+            config=ScatterConfig(
                 hidden_dim=config.hidden_dim,
                 aggregation=config.check_to_data_aggregation,
             ),
         )
-        self.pooling = LogicalSupportPooling(
+        self.pooling = Pooling(
             geometry=geometry,
-            config=LogicalSupportPoolingConfig(
+            config=PoolingConfig(
                 hidden_dim=config.hidden_dim,
                 aggregation=config.logical_support_aggregation,
             ),
         )
-        self.head = ObservableHead(
-            ObservableHeadConfig(
+        self.head = Head(
+            HeadConfig(
                 hidden_dim=config.hidden_dim,
                 temporal_aggregation=config.temporal_aggregation,
             )
@@ -130,7 +130,7 @@ class CascadeSurfaceDecoder(nn.Module):
             raise ValueError("detector_lattice shape must match geometry")
 
         embedded = self.embedding(detector_lattice)
-        conv_hidden = self.backbone(embedded)
+        conv_hidden = self.surface_conv(embedded)
         data_hidden = self.scatter(conv_hidden)
         pooled = self.pooling(data_hidden)
         return self.head(pooled)

@@ -9,24 +9,24 @@ from cascade_decoding.geometry import SurfaceCodeGeometry
 
 
 @dataclass(frozen=True)
-class LogicalSupportPoolingConfig:
+class PoolingConfig:
     """Configuration for logical-support pooling."""
 
     hidden_dim: int
     aggregation: str = "mean"
 
 
-class LogicalSupportPooling(nn.Module):
+class Pooling(nn.Module):
     """Pool data-qubit hidden features over logical observable supports."""
 
     geometry: SurfaceCodeGeometry
-    config: LogicalSupportPoolingConfig
+    config: PoolingConfig
 
     def __init__(
         self,
         *,
         geometry: SurfaceCodeGeometry,
-        config: LogicalSupportPoolingConfig,
+        config: PoolingConfig,
     ) -> None:
         super().__init__()
         if config.hidden_dim <= 0:
@@ -86,6 +86,6 @@ class LogicalSupportPooling(nn.Module):
 
 
 __all__ = [
-    "LogicalSupportPoolingConfig",
-    "LogicalSupportPooling",
+    "PoolingConfig",
+    "Pooling",
 ]

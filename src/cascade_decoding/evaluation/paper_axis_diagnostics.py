@@ -26,6 +26,7 @@ FIG3_UNAVAILABLE: Final[Path] = FIGURE_DIR / "fig3_failure_rate_vs_runtime.unava
 REPORT_PATH: Final[Path] = REPORT_DIR / "paper_axis_diagnostic_report.md"
 MANIFEST_PATH: Final[Path] = CLEANUP_DIR / "paper_axis_cleanup_manifest.json"
 CLEANUP_REPORT_PATH: Final[Path] = CLEANUP_DIR / "paper_axis_cleanup_report.md"
+PLOT_STYLE_REFERENCE: Final[str] = "quinoha/EASY_Q plotting/plot_threshold.py"
 
 LER_SOURCES: Final[tuple[Path, ...]] = (
     Path("artifacts/current/metrics/checkpoint_ler.json"),
@@ -281,7 +282,7 @@ def _row_dict(row: FailureRateRow) -> dict[str, Any]:
 
 
 def _plot_p_sweep(rows: list[FailureRateRow]) -> None:
-    title = "Bounded failure rate vs physical error rate"
+    title = "Surface-code bounded failure rate"
     xlabel = "Physical error rate, p"
     ylabel = "Bounded observable-prediction failure rate"
     try:
@@ -296,26 +297,33 @@ def _plot_p_sweep(rows: list[FailureRateRow]) -> None:
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(7.0, 4.8))
     by_distance: dict[int, list[FailureRateRow]] = {}
     for row in rows:
         by_distance.setdefault(row.distance, []).append(row)
     positive = all(row.bounded_failure_rate > 0 for row in rows)
+    positive_p = all(row.physical_error_rate > 0 for row in rows)
     for distance, distance_rows in sorted(by_distance.items()):
         distance_rows.sort(key=lambda item: item.physical_error_rate)
         ax.plot(
             [row.physical_error_rate for row in distance_rows],
             [row.bounded_failure_rate for row in distance_rows],
             marker="o",
+            linewidth=1.8,
+            markersize=5.0,
             label=f"d={distance}",
         )
     ax.set_title(title)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
+    if positive_p:
+        ax.set_xscale("log")
     if positive:
         ax.set_yscale("log")
-    ax.grid(True, alpha=0.35)
-    ax.legend()
+    ax.grid(True, which="major", alpha=0.35)
+    ax.grid(True, which="minor", alpha=0.16)
+    ax.legend(frameon=False)
+    ax.margins(x=0.08, y=0.18)
     for path in (FIG1_PNG, FIG1_PDF):
         full_path = _resolve(path)
         full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -326,7 +334,7 @@ def _plot_p_sweep(rows: list[FailureRateRow]) -> None:
 
 
 def _plot_distance_scaling(rows: list[FailureRateRow]) -> None:
-    title = "Bounded failure rate vs code distance"
+    title = "Surface-code distance scaling"
     xlabel = "Code distance, d"
     ylabel = "Bounded observable-prediction failure rate"
     try:
@@ -341,23 +349,30 @@ def _plot_distance_scaling(rows: list[FailureRateRow]) -> None:
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(7.0, 4.8))
     by_p: dict[float, list[FailureRateRow]] = {}
     for row in rows:
         by_p.setdefault(row.physical_error_rate, []).append(row)
+    positive = all(row.bounded_failure_rate > 0 for row in rows)
     for p_value, p_rows in sorted(by_p.items()):
         p_rows.sort(key=lambda item: item.distance)
         ax.plot(
             [row.distance for row in p_rows],
             [row.bounded_failure_rate for row in p_rows],
             marker="o",
+            linewidth=1.8,
+            markersize=5.0,
             label=f"p={p_value:g}",
         )
     ax.set_title(title)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
-    ax.grid(True, alpha=0.35)
-    ax.legend()
+    if positive:
+        ax.set_yscale("log")
+    ax.grid(True, which="major", alpha=0.35)
+    ax.grid(True, which="minor", alpha=0.16)
+    ax.legend(frameon=False)
+    ax.margins(x=0.08, y=0.18)
     for path in (FIG2_PNG, FIG2_PDF):
         full_path = _resolve(path)
         full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -479,6 +494,8 @@ def _write_label_metadata(
                 "y_axis": ylabel,
                 "x_axis_is_epoch": False,
                 "logical_error_rate_label_used": False,
+                "plot_style_reference": PLOT_STYLE_REFERENCE,
+                "paper_style_axis_intent": "physical_error_rate_or_distance_vs_bounded_failure_rate",
             },
             indent=2,
             sort_keys=True,
@@ -573,6 +590,7 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         "deleted_files": _deleted_obsolete_paths(),
         "obsolete_epoch_axis_candidates": _existing_deleted_or_obsolete_paths(),
         "figures_unavailable_due_to_missing_data": unavailable_figures,
+        "plot_style_reference": PLOT_STYLE_REFERENCE,
         "core_source_preserved": [
             "src/cascade_decoding/models/",
             "src/cascade_decoding/data/",
@@ -599,6 +617,9 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         "",
         "## Generated figures",
         *[f"- `{path}`" for path in generated_figures],
+        "",
+        "## Plotting reference",
+        f"- `{PLOT_STYLE_REFERENCE}`",
         "",
         "## Unavailable figures",
         "- `fig3_failure_rate_vs_runtime`: runtime rows exist, but no same-run bounded failure-rate pairing is available.",
@@ -634,6 +655,7 @@ def run_paper_axis_diagnostics() -> dict[str, Any]:
         "paper_axis_tables": [str(P_SWEEP_TABLE), str(DISTANCE_TABLE), str(RUNTIME_TABLE)],
         "paper_axis_figures": generated_figures,
         "figures_unavailable_due_to_missing_data": unavailable_figures,
+        "plot_style_reference": PLOT_STYLE_REFERENCE,
         "failure_rate_row_count": len(rows),
         "runtime_row_count": len(runtime_rows),
         "y_axis_label": "Bounded observable-prediction failure rate",
