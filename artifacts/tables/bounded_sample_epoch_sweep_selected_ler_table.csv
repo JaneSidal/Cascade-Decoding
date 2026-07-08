@@ -1,3 +1,0 @@
-gate,distance,selected_checkpoint_source,sample_count,success_count,failure_count,observed_failure_rate,wilson_lower,wilson_upper
-B175PSXTR,d3,artifacts/checkpoints/bounded_sweep_d3_config_b.pt,100,45,55,0.55,0.45244603,0.64385462
-B175PSXTR,d5,artifacts/checkpoints/bounded_sweep_d5_config_c.pt,100,41,59,0.59,0.4920143,0.68132687

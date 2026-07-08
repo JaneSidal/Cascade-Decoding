@@ -1,3 +1,0 @@
-gate,distance,selected_checkpoint_source,sample_count,success_count,failure_count,observed_failure_rate,wilson_lower,wilson_upper
-B176PSXTR,d3,artifacts/checkpoints/extended_bounded_training_d3_config_d.pt,200,100,100,0.5,0.43136086,0.56863914
-B176PSXTR,d5,artifacts/checkpoints/extended_bounded_training_d5_config_e.pt,200,94,106,0.53,0.46091683,0.59795245

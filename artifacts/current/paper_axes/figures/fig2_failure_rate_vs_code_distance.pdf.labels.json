@@ -1,0 +1,7 @@
+{
+  "logical_error_rate_label_used": false,
+  "title": "Bounded failure rate vs code distance",
+  "x_axis": "Code distance, d",
+  "x_axis_is_epoch": false,
+  "y_axis": "Bounded observable-prediction failure rate"
+}

@@ -1,0 +1,81 @@
+{
+  "claim_flags": {
+    "baseline_comparison_claim": false,
+    "benchmark_claim": false,
+    "general_ler_claim": false,
+    "paper_level_claim": false
+  },
+  "core_source_preserved": [
+    "src/cascade_decoding/models/",
+    "src/cascade_decoding/data/",
+    "src/cascade_decoding/adapters/",
+    "src/cascade_decoding/training/train_observable_decoder.py",
+    "src/cascade_decoding/evaluation/evaluate_observable_decoder.py",
+    "src/cascade_decoding/evaluation/plot_training_diagnostics.py",
+    "scripts/run_training_diagnostic.py"
+  ],
+  "deleted_files": [
+    "artifacts/current/metrics/training_metrics.csv",
+    "artifacts/current/metrics/training_metrics.json",
+    "artifacts/current/metrics/training_diagnostic_run.json",
+    "artifacts/current/plots/loss_curve.png",
+    "artifacts/current/plots/accuracy_curve.png",
+    "artifacts/current/plots/positive_metrics_curve.png",
+    "artifacts/current/plots/balanced_accuracy_curve.png",
+    "artifacts/current/plots/ler_curve.png",
+    "artifacts/current/plots/loss_vs_ler.png",
+    "artifacts/plots/bounded_retraining_d3_d5_accuracy_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_balanced_accuracy_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_loss_curve.png",
+    "artifacts/plots/bounded_retraining_d3_d5_positive_metrics_curve.png",
+    "artifacts/plots/bounded_sample_epoch_sweep_accuracy_curve.png",
+    "artifacts/plots/bounded_sample_epoch_sweep_balanced_accuracy_curve.png",
+    "artifacts/plots/bounded_sample_epoch_sweep_loss_curve.png",
+    "artifacts/plots/bounded_sample_epoch_sweep_positive_metrics_curve.png",
+    "artifacts/plots/extended_bounded_training_scale_accuracy_curve.png",
+    "artifacts/plots/extended_bounded_training_scale_balanced_accuracy_curve.png",
+    "artifacts/plots/extended_bounded_training_scale_loss_curve.png",
+    "artifacts/plots/extended_bounded_training_scale_positive_metrics_curve.png",
+    "artifacts/tables/bounded_final_ler_claim_table.csv",
+    "artifacts/tables/bounded_metric_computation_and_report_consolidation_table.csv",
+    "artifacts/tables/bounded_prediction_score_export_dependency_rerun_table.csv",
+    "artifacts/tables/bounded_prediction_score_export_execution_table.csv",
+    "artifacts/tables/bounded_prediction_score_export_persisted_after_validation_repair_table.csv",
+    "artifacts/tables/bounded_prediction_score_export_validation_path_repair_table.csv",
+    "artifacts/tables/bounded_retraining_d3_d5_metrics_table.csv",
+    "artifacts/tables/bounded_sample_epoch_sweep_metrics_table.csv",
+    "artifacts/tables/bounded_sample_epoch_sweep_selected_ler_table.csv",
+    "artifacts/tables/extended_bounded_training_scale_metrics_table.csv",
+    "artifacts/tables/extended_bounded_training_scale_selected_ler_table.csv",
+    "artifacts/tables/metric_input_bundle_refresh_from_bounded_prediction_score_export_table.csv",
+    "artifacts/tables/metric_input_bundle_refresh_from_persisted_prediction_score_export_table.csv",
+    "artifacts/tables/prediction_score_reference_materialization_table.csv"
+  ],
+  "figures_unavailable_due_to_missing_data": [
+    {
+      "figure": "fig3_failure_rate_vs_runtime",
+      "marker": "artifacts/current/paper_axes/figures/fig3_failure_rate_vs_runtime.unavailable.json",
+      "reason": "runtime data is not paired with same-run bounded failure-rate data"
+    }
+  ],
+  "moved_files": [],
+  "obsolete_epoch_axis_candidates": [
+    "artifacts/plots/loss_ler_trend_loss_curve.png",
+    "artifacts/plots/loss_ler_trend_accuracy_curve.png",
+    "artifacts/plots/loss_ler_trend_balanced_accuracy_curve.png",
+    "artifacts/plots/loss_ler_trend_positive_metrics_curve.png",
+    "artifacts/plots/loss_ler_trend_loss_vs_ler_scatter.png"
+  ],
+  "preserved_files": [
+    "artifacts/current/paper_axes/tables/paper_axis_p_sweep_table.csv",
+    "artifacts/current/paper_axes/tables/paper_axis_distance_scaling_table.csv",
+    "artifacts/current/paper_axes/tables/paper_axis_runtime_tradeoff_table.csv",
+    "artifacts/current/paper_axes/figures/fig1_failure_rate_vs_physical_error_rate.png",
+    "artifacts/current/paper_axes/figures/fig1_failure_rate_vs_physical_error_rate.pdf",
+    "artifacts/current/paper_axes/figures/fig2_failure_rate_vs_code_distance.png",
+    "artifacts/current/paper_axes/figures/fig2_failure_rate_vs_code_distance.pdf",
+    "artifacts/current/paper_axes/figures/fig3_failure_rate_vs_runtime.unavailable.json",
+    "artifacts/current/paper_axes/reports/paper_axis_diagnostic_report.md"
+  ],
+  "schema_version": "paper_axis_cleanup_manifest_v0"
+}

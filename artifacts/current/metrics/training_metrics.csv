@@ -1,2 +1,0 @@
-distance,epoch,train_loss,validation_loss,train_accuracy,validation_accuracy,positive_precision,positive_recall,positive_f1,balanced_accuracy,predicted_positive_rate,target_positive_rate,tp,tn,fp,fn,checkpoint_path
-3,1,0.73934603,0.69660127,0.25,0.5,0.5,1.0,0.66666667,0.5,1.0,0.5,4,0,4,0,artifacts/current/checkpoints/d3_epoch_001.pt

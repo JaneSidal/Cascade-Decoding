@@ -1,0 +1,7 @@
+{
+  "figure": "fig3_failure_rate_vs_runtime",
+  "reason": "runtime_rows_exist_but_are_not_paired_with_same_run_bounded_failure_rate",
+  "required_y_axis": "Bounded observable-prediction failure rate",
+  "runtime_row_count": 6,
+  "status": "UNAVAILABLE"
+}

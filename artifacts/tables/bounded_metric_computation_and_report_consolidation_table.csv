@@ -1,9 +1,0 @@
-case_id,same_sample_identity,prediction_value,score_value,correct,error,metric_record_status,metric_computation_check
-d3_p001_shots1000_seed0,d3_p001_shots1000_seed0,false,0.45684847235679626,true,false,COMPUTED,PASS
-d3_p001_shots1000_seed1,d3_p001_shots1000_seed1,false,0.45577409863471985,false,true,COMPUTED,PASS
-d3_p003_shots1000_seed0,d3_p003_shots1000_seed0,false,0.4583773612976074,true,false,COMPUTED,PASS
-d3_p003_shots1000_seed1,d3_p003_shots1000_seed1,false,0.45577409863471985,false,true,COMPUTED,PASS
-d5_p001_shots1000_seed0,d5_p001_shots1000_seed0,false,0.45413488149642944,true,false,COMPUTED,PASS
-d5_p001_shots1000_seed1,d5_p001_shots1000_seed1,false,0.453987181186676,false,true,COMPUTED,PASS
-d5_p003_shots1000_seed0,d5_p003_shots1000_seed0,false,0.45483583211898804,true,false,COMPUTED,PASS
-d5_p003_shots1000_seed1,d5_p003_shots1000_seed1,false,0.45532557368278503,false,true,COMPUTED,PASS
