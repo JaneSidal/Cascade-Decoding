@@ -1,0 +1,99 @@
+{
+  "schema_version": "core_pipeline_cleanup_manifest_v0",
+  "current_head": "3e9408a2c2bb3202d0a3c4158bbf6c8bd7e1ae6f",
+  "reason": "Consolidate gate-specific training diagnostics into a compact core train/evaluate/plot pipeline for loss, accuracy, balanced accuracy, positive-class metrics, checkpoint failure-rate diagnostics, and readable plots.",
+  "claim_flags": {
+    "baseline_comparison_claim": false,
+    "benchmark_claim": false,
+    "general_ler_claim": false,
+    "paper_level_claim": false,
+    "performance_claim": false
+  },
+  "moved_files": [
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retraining_diagnostic_curves.py",
+      "to": "src/cascade_decoding/evaluation/legacy/bounded_retraining_diagnostic_curves.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_sample_epoch_sweep_ler_diagnostic.py",
+      "to": "src/cascade_decoding/evaluation/legacy/bounded_sample_epoch_sweep_ler_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/extended_bounded_training_scale_diagnostic.py",
+      "to": "src/cascade_decoding/evaluation/legacy/extended_bounded_training_scale_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/loss_ler_trend_training_diagnostic.py",
+      "to": "src/cascade_decoding/evaluation/legacy/loss_ler_trend_training_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/gpt_training_model_ler_analysis_bundle.py",
+      "to": "src/cascade_decoding/evaluation/legacy/gpt_training_model_ler_analysis_bundle.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retraining_diagnostic_curves_smoke.py",
+      "to": "scripts/smoke/legacy/bounded_retraining_diagnostic_curves_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_sample_epoch_sweep_ler_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy/bounded_sample_epoch_sweep_ler_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/extended_bounded_training_scale_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy/extended_bounded_training_scale_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/loss_ler_trend_training_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy/loss_ler_trend_training_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/loss_ler_trend_plot_regeneration_smoke.py",
+      "to": "scripts/smoke/legacy/loss_ler_trend_plot_regeneration_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/gpt_training_model_ler_analysis_bundle_smoke.py",
+      "to": "scripts/smoke/legacy/gpt_training_model_ler_analysis_bundle_smoke.py"
+    }
+  ],
+  "deleted_files": [],
+  "preserved_files": [
+    "src/cascade_decoding/models/torch_cascade.py",
+    "src/cascade_decoding/models/torch_embedding.py",
+    "src/cascade_decoding/models/torch_surface_conv.py",
+    "src/cascade_decoding/models/torch_scatter.py",
+    "src/cascade_decoding/models/torch_pooling.py",
+    "src/cascade_decoding/models/torch_head.py",
+    "src/cascade_decoding/data/stim_generator.py",
+    "src/cascade_decoding/adapters/stim_supervised.py",
+    "src/cascade_decoding/training/train_observable_decoder.py",
+    "src/cascade_decoding/evaluation/evaluate_observable_decoder.py",
+    "src/cascade_decoding/evaluation/plot_training_diagnostics.py",
+    "scripts/run_training_diagnostic.py",
+    "artifacts/training_diagnostics/loss_ler_trend_training_metrics.json",
+    "artifacts/ler_diagnostics/loss_ler_trend_checkpoint_ler.json",
+    "artifacts/plots/loss_ler_trend_loss_curve.png",
+    "artifacts/plots/loss_ler_trend_accuracy_curve.png",
+    "artifacts/plots/loss_ler_trend_balanced_accuracy_curve.png",
+    "artifacts/plots/loss_ler_trend_positive_metrics_curve.png",
+    "artifacts/plots/loss_ler_trend_ler_curve.png",
+    "artifacts/plots/loss_ler_trend_loss_vs_ler_scatter.png",
+    "artifacts/checkpoints/loss_ler_trend_d3_epoch_060.pt",
+    "artifacts/checkpoints/loss_ler_trend_d3_epoch_100.pt",
+    "artifacts/checkpoints/loss_ler_trend_d5_epoch_100.pt"
+  ],
+  "artifacts_current_layout": [
+    "artifacts/current/metrics/training_metrics.csv",
+    "artifacts/current/metrics/training_metrics.json",
+    "artifacts/current/metrics/checkpoint_ler.csv",
+    "artifacts/current/metrics/checkpoint_ler.json",
+    "artifacts/current/metrics/training_diagnostic_run.json",
+    "artifacts/current/plots/loss_curve.png",
+    "artifacts/current/plots/accuracy_curve.png",
+    "artifacts/current/plots/balanced_accuracy_curve.png",
+    "artifacts/current/plots/positive_metrics_curve.png",
+    "artifacts/current/plots/ler_curve.png",
+    "artifacts/current/plots/loss_vs_ler.png",
+    "artifacts/current/checkpoints/d<distance>_epoch_<epoch>.pt",
+    "artifacts/current/reports/training_diagnostic_report.md"
+  ]
+}

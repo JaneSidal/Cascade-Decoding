@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from cascade_decoding.evaluation import bounded_retraining_diagnostic_curves as b174
+from cascade_decoding.evaluation.legacy import bounded_retraining_diagnostic_curves as b174
 
 
 def _assert_metric_range(value: object, key: str) -> None:

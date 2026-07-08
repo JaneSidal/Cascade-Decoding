@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from cascade_decoding.evaluation import loss_ler_trend_training_diagnostic as b177
+from cascade_decoding.evaluation.legacy import loss_ler_trend_training_diagnostic as b177
 
 
 def _sha256(path: Path) -> str:

@@ -1,0 +1,20 @@
+{
+  "checkpoint_ler_path": "artifacts/current/metrics/checkpoint_ler.json",
+  "claim_flags": {
+    "baseline_comparison_claim": false,
+    "benchmark_claim": false,
+    "general_ler_claim": false,
+    "paper_level_claim": false
+  },
+  "plot_paths": {
+    "accuracy_curve": "artifacts/current/plots/accuracy_curve.png",
+    "balanced_accuracy_curve": "artifacts/current/plots/balanced_accuracy_curve.png",
+    "ler_curve": "artifacts/current/plots/ler_curve.png",
+    "loss_curve": "artifacts/current/plots/loss_curve.png",
+    "loss_vs_ler": "artifacts/current/plots/loss_vs_ler.png",
+    "positive_metrics_curve": "artifacts/current/plots/positive_metrics_curve.png"
+  },
+  "report_path": "artifacts/current/reports/training_diagnostic_report.md",
+  "schema_version": "core_training_diagnostic_run_v0",
+  "training_metrics_path": "artifacts/current/metrics/training_metrics.json"
+}

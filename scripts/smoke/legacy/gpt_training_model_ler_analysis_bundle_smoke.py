@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from cascade_decoding.evaluation import gpt_training_model_ler_analysis_bundle as b178
+from cascade_decoding.evaluation.legacy import gpt_training_model_ler_analysis_bundle as b178
 
 
 def main() -> None:
@@ -45,7 +45,7 @@ def main() -> None:
     with ZipFile(bundle_path) as archive:
         names = set(archive.namelist())
         assert "src/cascade_decoding/models/torch_cascade.py" in names
-        assert "src/cascade_decoding/evaluation/loss_ler_trend_training_diagnostic.py" in names
+        assert "src/cascade_decoding/evaluation/legacy/loss_ler_trend_training_diagnostic.py" in names
         assert "artifacts/training_diagnostics/loss_ler_trend_training_metrics.json" in names
         assert "artifacts/ler_diagnostics/loss_ler_trend_checkpoint_ler.json" in names
         assert "artifacts/plots/loss_ler_trend_ler_curve.png" in names

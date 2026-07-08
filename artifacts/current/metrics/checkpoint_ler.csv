@@ -1,0 +1,2 @@
+distance,checkpoint_epoch,checkpoint_path,threshold,sample_count,success_count,failure_count,observed_failure_rate,wilson_lower,wilson_upper
+3,1,artifacts/current/checkpoints/d3_epoch_001.pt,0.0,4,2,2,0.5,0.15003899,0.84996101
