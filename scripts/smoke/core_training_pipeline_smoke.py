@@ -59,6 +59,11 @@ def main() -> None:
     )
     summary = run_from_args(args)
     assert summary["schema_version"] == "core_training_diagnostic_run_v0"
+    assert "progress_log_paths" in summary
+    for log_path in summary["progress_log_paths"].values():
+        full_log_path = REPO_ROOT / str(log_path)
+        assert full_log_path.is_file()
+        assert full_log_path.read_text(encoding="utf-8").strip()
     training = _read_json(TRAINING_JSON_PATH)
     validate_training_metrics_artifact(training)
     assert len(training["metrics"]) == 1

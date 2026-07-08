@@ -9,7 +9,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
-from typing import Any, Final
+from typing import Any, Callable, Final
 
 import torch
 
@@ -289,7 +289,16 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     full_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def run_observable_decoder_training(config: ObservableTrainingConfig) -> dict[str, Any]:
+def _emit(progress: Callable[[str], None] | None, message: str) -> None:
+    if progress is not None:
+        progress(message)
+
+
+def run_observable_decoder_training(
+    config: ObservableTrainingConfig,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
     """Run compact AdamW training and write current metrics/checkpoints."""
 
     _validate_config(config)
@@ -297,8 +306,17 @@ def run_observable_decoder_training(config: ObservableTrainingConfig) -> dict[st
     rows: list[dict[str, Any]] = []
     checkpoints: list[dict[str, Any]] = []
     noise_config = dict(DEFAULT_NOISE if config.noise is None else config.noise)
+    _emit(
+        progress,
+        (
+            "train start "
+            f"distances={list(config.distances)} epochs={config.epochs} "
+            f"train_samples={config.train_samples} validation_samples={config.validation_samples}"
+        ),
+    )
     for distance in config.distances:
         rounds = distance if config.rounds is None else config.rounds
+        _emit(progress, f"train distance start d={distance} rounds={rounds}")
         torch.manual_seed(config.seed + distance)
         geometry, train_x, train_y = make_supervised_tensors(
             distance=distance,
@@ -388,8 +406,19 @@ def run_observable_decoder_training(config: ObservableTrainingConfig) -> dict[st
                         "balanced_accuracy": row["balanced_accuracy"],
                     }
                 )
+                _emit(progress, f"checkpoint saved d={distance} epoch={epoch} path={checkpoint_path}")
             row["checkpoint_path"] = checkpoint_path
             rows.append(row)
+            _emit(
+                progress,
+                (
+                    "train epoch "
+                    f"d={distance} epoch={epoch}/{config.epochs} "
+                    f"train_loss={row['train_loss']} validation_loss={row['validation_loss']} "
+                    f"train_accuracy={row['train_accuracy']} validation_accuracy={row['validation_accuracy']} "
+                    f"balanced_accuracy={row['balanced_accuracy']}"
+                ),
+            )
 
     artifact = {
         "schema_version": "core_training_metrics_v0",
@@ -430,6 +459,7 @@ def run_observable_decoder_training(config: ObservableTrainingConfig) -> dict[st
     validate_training_metrics_artifact(artifact)
     _write_json(TRAINING_JSON_PATH, artifact)
     _write_csv(TRAINING_CSV_PATH, rows)
+    _emit(progress, f"train saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}")
     return artifact
 
 

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Callable, Final
 
 import torch
 
@@ -34,6 +34,11 @@ CHECKPOINT_LER_CSV_PATH: Final[Path] = CURRENT_ROOT / "metrics/checkpoint_ler.cs
 
 def _resolve(path: Path) -> Path:
     return _repo_root() / path
+
+
+def _emit(progress: Callable[[str], None] | None, message: str) -> None:
+    if progress is not None:
+        progress(message)
 
 
 def wilson_interval(failures: int, total: int, z: float = 1.959963984540054) -> dict[str, float]:
@@ -144,6 +149,7 @@ def run_checkpoint_ler_evaluation(
     threshold_sweep: tuple[float, ...] | None = None,
     task: str = TASK,
     noise: dict[str, float] | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Evaluate scheduled checkpoints and write current LER-like diagnostics."""
 
@@ -153,19 +159,31 @@ def run_checkpoint_ler_evaluation(
     if not thresholds:
         raise ValueError("thresholds must be non-empty")
     rows = []
+    _emit(
+        progress,
+        f"eval start checkpoints={len(checkpoints)} samples={samples} thresholds={list(thresholds)}",
+    )
     for checkpoint in checkpoints:
         for threshold_value in thresholds:
-            rows.append(
-                evaluate_checkpoint(
-                    checkpoint_path=Path(str(checkpoint["checkpoint_path"])),
-                    distance=int(checkpoint["distance"]),
-                    checkpoint_epoch=int(checkpoint["epoch"]),
-                    samples=samples,
-                    seed=seed + int(checkpoint["distance"]) * 10000 + int(checkpoint["epoch"]),
-                    threshold=float(threshold_value),
-                    task=task,
-                    noise=noise,
-                )
+            row = evaluate_checkpoint(
+                checkpoint_path=Path(str(checkpoint["checkpoint_path"])),
+                distance=int(checkpoint["distance"]),
+                checkpoint_epoch=int(checkpoint["epoch"]),
+                samples=samples,
+                seed=seed + int(checkpoint["distance"]) * 10000 + int(checkpoint["epoch"]),
+                threshold=float(threshold_value),
+                task=task,
+                noise=noise,
+            )
+            rows.append(row)
+            _emit(
+                progress,
+                (
+                    "eval checkpoint "
+                    f"d={row['distance']} epoch={row['checkpoint_epoch']} "
+                    f"threshold={row['threshold']} failures={row['failure_count']} "
+                    f"shots={row['sample_count']} observed_failure_rate={row['observed_failure_rate']}"
+                ),
             )
     artifact = {
         "schema_version": "core_checkpoint_ler_v0",
@@ -188,6 +206,7 @@ def run_checkpoint_ler_evaluation(
     validate_checkpoint_ler_artifact(artifact)
     _write_json(CHECKPOINT_LER_JSON_PATH, artifact)
     _write_csv(CHECKPOINT_LER_CSV_PATH, rows)
+    _emit(progress, f"eval saved json={CHECKPOINT_LER_JSON_PATH} csv={CHECKPOINT_LER_CSV_PATH}")
     return artifact
 
 

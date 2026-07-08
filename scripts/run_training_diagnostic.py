@@ -30,6 +30,29 @@ from cascade_decoding.training.train_observable_decoder import (  # noqa: E402
 
 
 REPORT_PATH = CURRENT_ROOT / "reports/training_diagnostic_report.md"
+LOG_DIR = CURRENT_ROOT / "logs"
+TRAINING_PROGRESS_LOG_PATH = LOG_DIR / "training_progress.log"
+EVALUATION_PROGRESS_LOG_PATH = LOG_DIR / "evaluation_progress.log"
+
+
+class ProgressLogger:
+    """Print progress messages and persist them to a log file."""
+
+    def __init__(self, path: Path, *, echo: bool) -> None:
+        self.path = path
+        self.echo = echo
+        self.lines: list[str] = []
+
+    def __call__(self, message: str) -> None:
+        line = str(message)
+        self.lines.append(line)
+        if self.echo:
+            print(line, flush=True)
+
+    def save(self) -> None:
+        full_path = REPO_ROOT / self.path
+        full_path.parent.mkdir(parents=True, exist_ok=True)
+        full_path.write_text("\n".join(self.lines) + ("\n" if self.lines else ""), encoding="utf-8")
 
 
 def _parse_args() -> argparse.Namespace:
@@ -55,6 +78,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--threshold-sweep", type=float, nargs="*", default=None)
     parser.add_argument("--seed", type=int, default=1780)
     parser.add_argument("--skip-evaluation", action="store_true")
+    parser.add_argument("--quiet", action="store_true", help="Save progress logs without printing progress lines.")
     return parser.parse_args()
 
 
@@ -92,6 +116,10 @@ def _write_report(
         "## Plot artifacts",
         *[f"- `{path}`" for path in plot_artifact["plot_paths"].values()],
         "",
+        "## Progress logs",
+        f"- `{TRAINING_PROGRESS_LOG_PATH}`",
+        f"- `{EVALUATION_PROGRESS_LOG_PATH}`",
+        "",
         "## Claim boundary",
         "Diagnostic-only output. No paper-level claim, benchmark claim, baseline-comparison claim, or general LER claim is made.",
     ]
@@ -101,6 +129,9 @@ def _write_report(
 def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
     """Run train/evaluate/plot/report from parsed CLI arguments."""
 
+    echo_progress = not bool(getattr(args, "quiet", False))
+    train_log = ProgressLogger(TRAINING_PROGRESS_LOG_PATH, echo=echo_progress)
+    eval_log = ProgressLogger(EVALUATION_PROGRESS_LOG_PATH, echo=echo_progress)
     training_config = ObservableTrainingConfig(
         distances=tuple(args.distances),
         rounds=args.rounds,
@@ -118,7 +149,11 @@ def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
         checkpoint_epochs=tuple(args.checkpoint_epochs),
         seed=args.seed,
     )
-    training_artifact = run_observable_decoder_training(training_config)
+    training_artifact = run_observable_decoder_training(
+        training_config,
+        progress=train_log,
+    )
+    train_log.save()
     validate_training_metrics_artifact(training_artifact)
     evaluation_artifact = None
     if not args.skip_evaluation and training_artifact["checkpoints"]:
@@ -131,7 +166,11 @@ def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
             seed=args.seed + 7000,
             threshold=args.threshold,
             threshold_sweep=threshold_sweep,
+            progress=eval_log,
         )
+    else:
+        eval_log("eval skipped")
+    eval_log.save()
     plot_artifact = generate_training_diagnostic_plots()
     validate_plot_artifact(plot_artifact)
     _write_report(
@@ -147,6 +186,10 @@ def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
         else str(evaluation_artifact["paths"]["checkpoint_ler_json"]),
         "report_path": str(REPORT_PATH),
         "plot_paths": plot_artifact["plot_paths"],
+        "progress_log_paths": {
+            "training": str(TRAINING_PROGRESS_LOG_PATH),
+            "evaluation": str(EVALUATION_PROGRESS_LOG_PATH),
+        },
         "claim_flags": {
             "paper_level_claim": False,
             "benchmark_claim": False,
