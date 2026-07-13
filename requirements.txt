@@ -1,0 +1,24 @@
+# Core dependencies for Cascade-Decoding BB training/evaluation.
+#
+# This is the practical install file for a fresh server. It intentionally keeps
+# the environment smaller than a full `pip freeze`; see
+# `requirements-ising-freeze.txt` for the exact current ising-env snapshot.
+#
+# If pip cannot resolve the CUDA-tagged torch wheel on the target server,
+# install the server-appropriate PyTorch build first, then run:
+#
+#   python -m pip install -r requirements.txt --no-deps
+#
+torch==2.12.0+cu130
+stim==1.16.0
+sinter==1.16.0
+numpy==2.2.6
+scipy==1.17.1
+PyMatching==2.4.0
+ldpc==2.4.1
+matplotlib==3.10.9
+tqdm==4.67.3
+torchinfo==1.8.0
+tensorboard==2.20.0
+pytest==9.0.3
+nvitop==1.7.0
