@@ -207,6 +207,12 @@ def _detector_lattice_coords(circuit) -> tuple[tuple[int, int, int], ...]:
     return tuple(lattice_coords)
 
 
+def detector_lattice_coords(circuit) -> tuple[tuple[int, int, int], ...]:
+    """Return normalized detector-lattice coordinates for a Stim circuit."""
+
+    return _detector_lattice_coords(circuit)
+
+
 def _freeze_nested(value):
     if isinstance(value, list):
         return tuple(_freeze_nested(item) for item in value)
@@ -291,6 +297,7 @@ def map_stim_detector_samples_to_lattice(
 __all__ = [
     "StimDetectorLatticeMappingResult",
     "StimSurfaceValidationResult",
+    "detector_lattice_coords",
     "map_stim_detector_samples_to_lattice",
     "validate_stim_generated_surface_code",
 ]

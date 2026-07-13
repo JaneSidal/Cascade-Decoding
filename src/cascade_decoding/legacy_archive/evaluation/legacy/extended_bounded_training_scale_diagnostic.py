@@ -1,0 +1,814 @@
+"""B176 extended bounded training scale plus selected-checkpoint LER diagnostic."""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime, timezone
+import io
+import json
+import math
+from pathlib import Path
+import struct
+from typing import Any, Final
+import zlib
+
+import torch
+
+from cascade_decoding.adapters.stim_supervised import dets_and_obs_to_supervised_batch
+from cascade_decoding.checkpoints.schema import make_minimal_checkpoint_payload
+from cascade_decoding.checkpoints.torch_io import load_checkpoint_payload, save_checkpoint_payload
+from cascade_decoding.data.stim_generator import make_rotated_memory_circuit, sample_dets_and_obs
+from cascade_decoding.data.stim_surface_adapter import _detector_lattice_coords
+from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
+from cascade_decoding.models.torch_cascade import (
+    TorchCascadeSurface,
+    TorchCascadeSurfaceConfig,
+)
+
+
+SCHEMA_VERSION: Final[str] = "extended_bounded_training_scale_diagnostic_v0"
+LER_SCHEMA_VERSION: Final[str] = "extended_bounded_training_scale_selected_ler_v0"
+GATE: Final[str] = "B176PSXTR"
+CURRENT_HEAD: Final[str] = "95955c60299fbc119ca7119ca1dc12945b480ba7"
+CLAIM_SCOPE: Final[str] = "diagnostic only"
+DISTANCES: Final[tuple[int, int]] = (3, 5)
+SWEEP_CONFIGS: Final[tuple[dict[str, int | str], ...]] = (
+    {"config_id": "D", "train_sample_count": 512, "validation_sample_count": 512, "epochs": 30},
+    {"config_id": "E", "train_sample_count": 1024, "validation_sample_count": 1024, "epochs": 50},
+)
+OPTIONAL_CONFIGS_NOT_RUN: Final[tuple[dict[str, int | str], ...]] = (
+    {"config_id": "F", "train_sample_count": 2048, "validation_sample_count": 1024, "epochs": 80},
+)
+SEED: Final[int] = 1760
+LER_SAMPLE_COUNT: Final[int] = 200
+TASK: Final[str] = "surface_code:rotated_memory_x"
+NOISE: Final[dict[str, float]] = {
+    "after_clifford_depolarization": 0.05,
+    "after_reset_flip_probability": 0.05,
+    "before_measure_flip_probability": 0.05,
+    "before_round_data_depolarization": 0.05,
+}
+MODEL_CONFIG: Final[dict[str, int | str]] = {
+    "hidden_dim": 8,
+    "num_conv_layers": 1,
+    "conv_kernel_size": 3,
+    "temporal_aggregation": "last",
+}
+
+TRAINING_JSON_PATH: Final[Path] = Path(
+    "artifacts/training_diagnostics/extended_bounded_training_scale_metrics.json"
+)
+TRAINING_CSV_PATH: Final[Path] = Path(
+    "artifacts/tables/extended_bounded_training_scale_metrics_table.csv"
+)
+LOSS_PLOT_PATH: Final[Path] = Path(
+    "artifacts/plots/extended_bounded_training_scale_loss_curve.png"
+)
+ACCURACY_PLOT_PATH: Final[Path] = Path(
+    "artifacts/plots/extended_bounded_training_scale_accuracy_curve.png"
+)
+POSITIVE_PLOT_PATH: Final[Path] = Path(
+    "artifacts/plots/extended_bounded_training_scale_positive_metrics_curve.png"
+)
+BALANCED_PLOT_PATH: Final[Path] = Path(
+    "artifacts/plots/extended_bounded_training_scale_balanced_accuracy_curve.png"
+)
+LER_JSON_PATH: Final[Path] = Path(
+    "artifacts/ler_diagnostics/extended_bounded_training_scale_selected_ler.json"
+)
+LER_CSV_PATH: Final[Path] = Path(
+    "artifacts/tables/extended_bounded_training_scale_selected_ler_table.csv"
+)
+REPORT_PATH: Final[Path] = Path(
+    "artifacts/reports/extended_bounded_training_scale_diagnostic_report.md"
+)
+PER_SAMPLE_PATH: Final[Path] = Path(
+    "artifacts/ler_diagnostics/extended_bounded_training_scale_selected_ler_per_sample.jsonl"
+)
+CHECKPOINT_PATHS: Final[dict[tuple[int, str], Path]] = {
+    (distance, str(config["config_id"])): Path(
+        f"artifacts/checkpoints/extended_bounded_training_d{distance}_config_{str(config['config_id']).lower()}.pt"
+    )
+    for distance in DISTANCES
+    for config in SWEEP_CONFIGS
+}
+B175_BASELINES: Final[dict[str, dict[str, float]]] = {
+    "d3": {"balanced_accuracy": 0.5, "observed_failure_rate": 0.55},
+    "d5": {"balanced_accuracy": 0.52222222, "observed_failure_rate": 0.59},
+}
+GENERATED_ARTIFACT_PATHS: Final[tuple[Path, ...]] = (
+    TRAINING_JSON_PATH,
+    TRAINING_CSV_PATH,
+    LOSS_PLOT_PATH,
+    ACCURACY_PLOT_PATH,
+    POSITIVE_PLOT_PATH,
+    BALANCED_PLOT_PATH,
+    LER_JSON_PATH,
+    LER_CSV_PATH,
+    REPORT_PATH,
+    PER_SAMPLE_PATH,
+    *tuple(CHECKPOINT_PATHS.values()),
+)
+LIMITATIONS: Final[list[str]] = [
+    "bounded diagnostic only",
+    "not a paper-level LER claim",
+    "not a baseline comparison",
+    "not a runtime benchmark",
+    "single deterministic seed",
+    "LER diagnostic uses selected checkpoints only",
+    "optional config F was not run in this bounded pass",
+]
+
+
+def _root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+
+def _write_text(path: Path, text: str) -> None:
+    full_path = _root() / path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+    full_path.write_text(text, encoding="utf-8")
+
+
+def _safe_ratio(numerator: int, denominator: int) -> float:
+    if denominator == 0:
+        return 0.0
+    return numerator / denominator
+
+
+def _round(value: float) -> float:
+    return round(float(value), 8)
+
+
+def _binary_metrics(logits: torch.Tensor, targets: torch.Tensor) -> dict[str, Any]:
+    predictions = (logits >= 0).to(dtype=torch.int64)
+    target_bits = targets.to(dtype=torch.int64)
+    total = int(target_bits.numel())
+    correct = int((predictions == target_bits).sum().detach().cpu().item())
+    tp = int(((predictions == 1) & (target_bits == 1)).sum().detach().cpu().item())
+    tn = int(((predictions == 0) & (target_bits == 0)).sum().detach().cpu().item())
+    fp = int(((predictions == 1) & (target_bits == 0)).sum().detach().cpu().item())
+    fn = int(((predictions == 0) & (target_bits == 1)).sum().detach().cpu().item())
+    precision = _safe_ratio(tp, tp + fp)
+    recall = _safe_ratio(tp, tp + fn)
+    f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
+    tpr = _safe_ratio(tp, tp + fn)
+    tnr = _safe_ratio(tn, tn + fp)
+    return {
+        "accuracy": correct / total,
+        "positive_precision": precision,
+        "positive_recall": recall,
+        "positive_f1": f1,
+        "balanced_accuracy": (tpr + tnr) / 2,
+        "tp": tp,
+        "tn": tn,
+        "fp": fp,
+        "fn": fn,
+    }
+
+
+def _make_supervised_tensors(*, distance: int, shots: int, seed: int):
+    rounds = distance
+    geometry = make_rotated_surface_code_geometry(
+        distance=distance,
+        rounds=rounds,
+        memory_basis=MemoryBasis.X_MEMORY,
+    )
+    circuit = make_rotated_memory_circuit(
+        task=TASK,
+        distance=distance,
+        rounds=rounds,
+        **NOISE,
+    )
+    supervised = None
+    for seed_offset in range(25):
+        sample = sample_dets_and_obs(
+            task=TASK,
+            distance=distance,
+            rounds=rounds,
+            shots=shots,
+            seed=seed + seed_offset,
+            **NOISE,
+        )
+        candidate = dets_and_obs_to_supervised_batch(
+            sample.dets_and_obs,
+            num_detectors=sample.num_detectors,
+            num_observables=sample.num_observables,
+            detector_lattice_shape=geometry.detector_lattice_shape,
+            detector_lattice_coords=_detector_lattice_coords(circuit),
+        )
+        gt_obs = torch.as_tensor(candidate.gt_obs, dtype=torch.float32)
+        positives = int((gt_obs == 1).sum().detach().cpu().item())
+        negatives = int((gt_obs == 0).sum().detach().cpu().item())
+        if positives > 0 and negatives > 0:
+            supervised = candidate
+            break
+    if supervised is None:
+        raise ValueError("bounded sample must contain both classes")
+    return (
+        geometry,
+        torch.as_tensor(supervised.detector_lattice, dtype=torch.float32),
+        torch.as_tensor(supervised.gt_obs, dtype=torch.float32),
+    )
+
+
+def _make_model(geometry) -> TorchCascadeSurface:
+    return TorchCascadeSurface(
+        geometry=geometry,
+        config=TorchCascadeSurfaceConfig(
+            hidden_dim=int(MODEL_CONFIG["hidden_dim"]),
+            num_conv_layers=int(MODEL_CONFIG["num_conv_layers"]),
+            conv_kernel_size=int(MODEL_CONFIG["conv_kernel_size"]),
+            temporal_aggregation=str(MODEL_CONFIG["temporal_aggregation"]),
+        ),
+    )
+
+
+def _checkpoint_payload(
+    *,
+    distance: int,
+    config: dict[str, Any],
+    geometry,
+    model: TorchCascadeSurface,
+    final_epoch: dict[str, Any],
+) -> dict[str, Any]:
+    return make_minimal_checkpoint_payload(
+        git_commit=CURRENT_HEAD,
+        model_class="TorchCascadeSurface",
+        model_config=dict(MODEL_CONFIG),
+        model_state_dict=model.state_dict(),
+        training_config={
+            "gate": GATE,
+            "config_id": config["config_id"],
+            "epochs": config["epochs"],
+            "train_sample_count": config["train_sample_count"],
+            "validation_sample_count": config["validation_sample_count"],
+            "seed": SEED,
+            "final_epoch": final_epoch,
+        },
+        geometry_config={
+            "distance": geometry.distance,
+            "rounds": geometry.rounds,
+            "memory_basis": geometry.memory_basis.value,
+            "detector_lattice_shape": geometry.detector_lattice_shape,
+            "num_obs": geometry.num_obs,
+        },
+        data_config={"task": TASK, "noise": dict(NOISE), "sweep": "bounded"},
+        task_config={"task": TASK},
+        threshold_config={"threshold": 0.0, "logit_threshold_rule": "logits >= 0"},
+        dependency_versions={"torch": str(torch.__version__)},
+        random_seed_info={"seed": SEED},
+        notes="B176 extended bounded diagnostic checkpoint; no paper-level claim.",
+    )
+
+
+def _train_one_config(distance: int, config: dict[str, Any]) -> dict[str, Any]:
+    torch.manual_seed(SEED + distance * 100 + ord(str(config["config_id"])[0]))
+    geometry, train_x, train_y = _make_supervised_tensors(
+        distance=distance,
+        shots=int(config["train_sample_count"]),
+        seed=SEED + distance * 1000 + int(config["epochs"]),
+    )
+    val_geometry, val_x, val_y = _make_supervised_tensors(
+        distance=distance,
+        shots=int(config["validation_sample_count"]),
+        seed=SEED + distance * 1000 + int(config["epochs"]) + 500,
+    )
+    if val_geometry.detector_lattice_shape != geometry.detector_lattice_shape:
+        raise ValueError("validation geometry mismatch")
+    model = _make_model(geometry)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.001)
+    criterion = torch.nn.BCEWithLogitsLoss()
+    epochs: list[dict[str, Any]] = []
+    for epoch in range(1, int(config["epochs"]) + 1):
+        model.train()
+        optimizer.zero_grad()
+        train_logits = model(train_x)
+        train_loss = criterion(train_logits, train_y)
+        if train_loss.ndim != 0 or not torch.isfinite(train_loss).item():
+            raise FloatingPointError("train loss must be finite")
+        train_metrics = _binary_metrics(train_logits.detach(), train_y)
+        train_loss.backward()
+        optimizer.step()
+        model.eval()
+        with torch.no_grad():
+            val_logits = model(val_x)
+            val_loss = criterion(val_logits, val_y)
+        if val_loss.ndim != 0 or not torch.isfinite(val_loss).item():
+            raise FloatingPointError("validation loss must be finite")
+        val_metrics = _binary_metrics(val_logits.detach(), val_y)
+        epochs.append(
+            {
+                "distance": distance,
+                "config_id": config["config_id"],
+                "epoch": epoch,
+                "train_sample_count": config["train_sample_count"],
+                "validation_sample_count": config["validation_sample_count"],
+                "train_loss": _round(float(train_loss.detach().cpu().item())),
+                "validation_loss": _round(float(val_loss.detach().cpu().item())),
+                "train_accuracy": _round(train_metrics["accuracy"]),
+                "validation_accuracy": _round(val_metrics["accuracy"]),
+                "positive_precision": _round(val_metrics["positive_precision"]),
+                "positive_recall": _round(val_metrics["positive_recall"]),
+                "positive_f1": _round(val_metrics["positive_f1"]),
+                "balanced_accuracy": _round(val_metrics["balanced_accuracy"]),
+                "tp": val_metrics["tp"],
+                "tn": val_metrics["tn"],
+                "fp": val_metrics["fp"],
+                "fn": val_metrics["fn"],
+            }
+        )
+    checkpoint_path = CHECKPOINT_PATHS[(distance, str(config["config_id"]))]
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    save_checkpoint_payload(
+        _checkpoint_payload(
+            distance=distance,
+            config=config,
+            geometry=geometry,
+            model=model,
+            final_epoch=epochs[-1],
+        ),
+        _root() / checkpoint_path,
+    )
+    return {
+        "config_id": config["config_id"],
+        "checkpoint_path": str(checkpoint_path),
+        "epochs": epochs,
+        "final_epoch": epochs[-1],
+    }
+
+
+def _selection_key(config_result: dict[str, Any]) -> tuple[float, float, float, int]:
+    final = config_result["final_epoch"]
+    return (
+        float(final["balanced_accuracy"]),
+        float(final["positive_f1"]),
+        -float(final["validation_loss"]),
+        int(final["epoch"]),
+    )
+
+
+def _select_checkpoint(config_results: list[dict[str, Any]]) -> dict[str, Any]:
+    selected = max(config_results, key=_selection_key)
+    final = selected["final_epoch"]
+    return {
+        "config_id": selected["config_id"],
+        "checkpoint_path": selected["checkpoint_path"],
+        "selection_reason": (
+            "highest validation balanced_accuracy, then highest positive_f1, "
+            "then lowest validation_loss, then latest epoch"
+        ),
+        "selection_metrics": {
+            "validation_balanced_accuracy": final["balanced_accuracy"],
+            "positive_f1": final["positive_f1"],
+            "validation_loss": final["validation_loss"],
+            "epoch": final["epoch"],
+        },
+    }
+
+
+def _wilson_interval(failures: int, total: int, z: float = 1.959963984540054) -> dict[str, float]:
+    if total <= 0:
+        raise ValueError("sample_count must be positive")
+    p_hat = failures / total
+    denominator = 1 + z * z / total
+    center = (p_hat + z * z / (2 * total)) / denominator
+    margin = z * math.sqrt((p_hat * (1 - p_hat) + z * z / (4 * total)) / total) / denominator
+    return {
+        "lower": _round(max(0.0, center - margin)),
+        "upper": _round(min(1.0, center + margin)),
+    }
+
+
+def _load_selected_model(checkpoint_path: str):
+    payload = load_checkpoint_payload(_root() / checkpoint_path)
+    geometry_config = payload["geometry_config"]
+    geometry = make_rotated_surface_code_geometry(
+        distance=int(geometry_config["distance"]),
+        rounds=int(geometry_config["rounds"]),
+        memory_basis=MemoryBasis.X_MEMORY,
+    )
+    model = _make_model(geometry)
+    model.load_state_dict(payload["model_state_dict"])
+    model.eval()
+    return payload, model
+
+
+def _run_ler_for_distance(distance: int, selected: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    _, model = _load_selected_model(selected["checkpoint_path"])
+    _, eval_x, eval_y = _make_supervised_tensors(
+        distance=distance,
+        shots=LER_SAMPLE_COUNT,
+        seed=SEED + distance * 10000 + 99,
+    )
+    with torch.no_grad():
+        logits = model(eval_x)
+    predictions = (logits >= 0).to(dtype=torch.int64)
+    targets = eval_y.to(dtype=torch.int64)
+    matches = predictions == targets
+    success_count = int(matches.sum().detach().cpu().item())
+    failure_count = int(targets.numel() - success_count)
+    records = []
+    for index in range(targets.shape[0]):
+        target = int(targets[index, 0].detach().cpu().item())
+        prediction = int(predictions[index, 0].detach().cpu().item())
+        records.append(
+            {
+                "distance": distance,
+                "sample_index": index,
+                "target": target,
+                "prediction": prediction,
+                "success": prediction == target,
+                "failure": prediction != target,
+                "checkpoint_path": selected["checkpoint_path"],
+            }
+        )
+    interval = _wilson_interval(failure_count, LER_SAMPLE_COUNT)
+    return (
+        {
+            "selected_checkpoint_source": selected["checkpoint_path"],
+            "diagnostic_config": {
+                "distance": distance,
+                "rounds": distance,
+                "task": TASK,
+                "noise": dict(NOISE),
+                "seed": SEED + distance * 10000 + 99,
+            },
+            "sample_count": LER_SAMPLE_COUNT,
+            "success_count": success_count,
+            "failure_count": failure_count,
+            "observed_failure_rate": _round(failure_count / LER_SAMPLE_COUNT),
+            "wilson_95_ci": interval,
+        },
+        records,
+    )
+
+
+def _write_png(path: Path, pixels: list[list[tuple[int, int, int]]]) -> None:
+    raw = b"".join(b"\x00" + b"".join(bytes(pixel) for pixel in row) for row in pixels)
+
+    def chunk(name: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + name
+            + data
+            + struct.pack(">I", zlib.crc32(name + data) & 0xFFFFFFFF)
+        )
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", len(pixels[0]), len(pixels), 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+    full_path = _root() / path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+    full_path.write_bytes(png)
+
+
+def _draw_line(pixels: list[list[tuple[int, int, int]]], points: list[tuple[int, int]], color: tuple[int, int, int]) -> None:
+    for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
+        dx = abs(x1 - x0)
+        dy = -abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx + dy
+        x, y = x0, y0
+        while True:
+            if 0 <= y < len(pixels) and 0 <= x < len(pixels[0]):
+                pixels[y][x] = color
+            if x == x1 and y == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x += sx
+            if e2 <= dx:
+                err += dx
+                y += sy
+
+
+def _plot_metric(training: dict[str, Any], path: Path, keys: tuple[str, ...], *, fixed_range: tuple[float, float] | None = None) -> None:
+    width, height = 760, 420
+    left, right, top, bottom = 56, width - 24, 24, height - 44
+    pixels = [[(255, 255, 255) for _ in range(width)] for _ in range(height)]
+    for x in range(left, right + 1):
+        pixels[bottom][x] = (0, 0, 0)
+    for y in range(top, bottom + 1):
+        pixels[y][left] = (0, 0, 0)
+    colors = ((31, 119, 180), (255, 127, 14), (44, 160, 44), (214, 39, 40), (148, 103, 189), (140, 86, 75))
+    series = []
+    for distance in DISTANCES:
+        for config in SWEEP_CONFIGS:
+            epochs = training["per_distance"][f"d{distance}"]["per_config"][str(config["config_id"])]["epochs"]
+            for key in keys:
+                series.append((epochs, key))
+    values = [float(row[key]) for epochs, key in series for row in epochs]
+    if fixed_range is None:
+        min_value, max_value = min(values), max(values)
+        if min_value == max_value:
+            min_value -= 0.1
+            max_value += 0.1
+    else:
+        min_value, max_value = fixed_range
+    max_epoch = max(int(row["epoch"]) for epochs, _ in series for row in epochs)
+    for index, (epochs, key) in enumerate(series):
+        points = []
+        for row in epochs:
+            x = left + round((int(row["epoch"]) - 1) / max(1, max_epoch - 1) * (right - left))
+            y = bottom - round((float(row[key]) - min_value) / (max_value - min_value) * (bottom - top))
+            points.append((x, y))
+        _draw_line(pixels, points, colors[index % len(colors)])
+    _write_png(path, pixels)
+
+
+def _all_epoch_rows(training: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for distance in DISTANCES:
+        for config in SWEEP_CONFIGS:
+            rows.extend(training["per_distance"][f"d{distance}"]["per_config"][str(config["config_id"])]["epochs"])
+    return rows
+
+
+def _build_training_artifact() -> dict[str, Any]:
+    per_distance = {}
+    selected = {}
+    previous_gate_comparison = {}
+    for distance in DISTANCES:
+        config_results = [_train_one_config(distance, dict(config)) for config in SWEEP_CONFIGS]
+        per_distance[f"d{distance}"] = {
+            "per_config": {str(result["config_id"]): result for result in config_results},
+        }
+        selected[f"d{distance}"] = _select_checkpoint(config_results)
+        baseline = B175_BASELINES[f"d{distance}"]
+        selected_balanced = float(
+            selected[f"d{distance}"]["selection_metrics"]["validation_balanced_accuracy"]
+        )
+        delta = _round(selected_balanced - baseline["balanced_accuracy"])
+        previous_gate_comparison[f"d{distance}"] = {
+            "b175_balanced_accuracy": baseline["balanced_accuracy"],
+            "b176_selected_balanced_accuracy": _round(selected_balanced),
+            "balanced_accuracy_delta": delta,
+            "balanced_accuracy_direction": (
+                "improved" if delta > 0 else "regressed" if delta < 0 else "unchanged"
+            ),
+        }
+    artifact = {
+        "schema_version": SCHEMA_VERSION,
+        "gate": GATE,
+        "purpose": "extended bounded training scale diagnostic with selected-checkpoint LER",
+        "claim_scope": CLAIM_SCOPE,
+        "paper_level_claim": False,
+        "benchmark_claim": False,
+        "baseline_comparison_claim": False,
+        "general_ler_claim": False,
+        "runtime_budget_status": "completed_bounded_d_e",
+        "optional_configs_not_run": [dict(config) for config in OPTIONAL_CONFIGS_NOT_RUN],
+        "distances": list(DISTANCES),
+        "seed": SEED,
+        "sweep_configs": [dict(config) for config in SWEEP_CONFIGS],
+        "per_distance": per_distance,
+        "per_config": {
+            str(config["config_id"]): dict(config) for config in SWEEP_CONFIGS
+        },
+        "per_epoch_metrics": _all_epoch_rows({"per_distance": per_distance}),
+        "selected_checkpoint_per_distance": selected,
+        "checkpoint_selection_rule": (
+            "highest validation balanced_accuracy, highest positive_f1, "
+            "lowest validation_loss, latest epoch"
+        ),
+        "previous_gate_comparison": previous_gate_comparison,
+        "limitations": list(LIMITATIONS),
+        "generated_artifact_paths": [str(path) for path in GENERATED_ARTIFACT_PATHS],
+    }
+    validate_training_artifact(artifact)
+    return artifact
+
+
+def _build_ler_artifact(training: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    per_distance = {}
+    previous_gate_comparison = {}
+    per_sample_records = []
+    for distance in DISTANCES:
+        result, records = _run_ler_for_distance(
+            distance,
+            training["selected_checkpoint_per_distance"][f"d{distance}"],
+        )
+        per_distance[f"d{distance}"] = result
+        baseline = B175_BASELINES[f"d{distance}"]
+        delta = _round(result["observed_failure_rate"] - baseline["observed_failure_rate"])
+        previous_gate_comparison[f"d{distance}"] = {
+            "b175_observed_failure_rate": baseline["observed_failure_rate"],
+            "b176_observed_failure_rate": result["observed_failure_rate"],
+            "observed_failure_rate_delta": delta,
+            "observed_failure_rate_direction": (
+                "improved" if delta < 0 else "regressed" if delta > 0 else "unchanged"
+            ),
+        }
+        per_sample_records.extend(records)
+    artifact = {
+        "schema_version": LER_SCHEMA_VERSION,
+        "gate": GATE,
+        "purpose": "bounded LER diagnostic from selected extended training scale checkpoint",
+        "claim_scope": CLAIM_SCOPE,
+        "paper_level_claim": False,
+        "benchmark_claim": False,
+        "baseline_comparison_claim": False,
+        "general_ler_claim": False,
+        "per_distance": per_distance,
+        "diagnostic_config": {
+            "sample_count": LER_SAMPLE_COUNT,
+            "task": TASK,
+            "noise": dict(NOISE),
+        },
+        "sample_count": LER_SAMPLE_COUNT,
+        "success_count": sum(row["success_count"] for row in per_distance.values()),
+        "failure_count": sum(row["failure_count"] for row in per_distance.values()),
+        "observed_failure_rate": _round(
+            sum(row["failure_count"] for row in per_distance.values())
+            / (LER_SAMPLE_COUNT * len(DISTANCES))
+        ),
+        "wilson_95_ci": _wilson_interval(
+            sum(row["failure_count"] for row in per_distance.values()),
+            LER_SAMPLE_COUNT * len(DISTANCES),
+        ),
+        "previous_gate_comparison": previous_gate_comparison,
+        "limitations": list(LIMITATIONS),
+        "per_sample_artifact": str(PER_SAMPLE_PATH),
+    }
+    validate_ler_artifact(artifact)
+    return artifact, per_sample_records
+
+
+def _write_training_csv(training: dict[str, Any]) -> None:
+    columns = (
+        "gate", "distance", "config_id", "epoch", "train_sample_count",
+        "validation_sample_count", "train_loss", "validation_loss",
+        "train_accuracy", "validation_accuracy", "positive_precision",
+        "positive_recall", "positive_f1", "balanced_accuracy", "tp", "tn", "fp", "fn",
+    )
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    for row in training["per_epoch_metrics"]:
+        writer.writerow({"gate": GATE, **row})
+    _write_text(TRAINING_CSV_PATH, output.getvalue())
+
+
+def _write_ler_csv(ler: dict[str, Any]) -> None:
+    columns = (
+        "gate", "distance", "selected_checkpoint_source", "sample_count",
+        "success_count", "failure_count", "observed_failure_rate",
+        "wilson_lower", "wilson_upper",
+    )
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    for key, row in ler["per_distance"].items():
+        writer.writerow(
+            {
+                "gate": GATE,
+                "distance": key,
+                "selected_checkpoint_source": row["selected_checkpoint_source"],
+                "sample_count": row["sample_count"],
+                "success_count": row["success_count"],
+                "failure_count": row["failure_count"],
+                "observed_failure_rate": row["observed_failure_rate"],
+                "wilson_lower": row["wilson_95_ci"]["lower"],
+                "wilson_upper": row["wilson_95_ci"]["upper"],
+            }
+        )
+    _write_text(LER_CSV_PATH, output.getvalue())
+
+
+def _write_report(training: dict[str, Any], ler: dict[str, Any]) -> None:
+    lines = [
+        "# B176PSXTR Extended Bounded Training Scale Diagnostic",
+        "",
+        "This is diagnostic only. It is not a paper-level LER claim, not a baseline comparison, and not a runtime benchmark.",
+        "",
+        "Config F was not run in this bounded pass; only Config D and Config E were executed.",
+        "",
+        "## Training Sweep Summary",
+    ]
+    for distance in DISTANCES:
+        lines.append(f"### d={distance}")
+        selected = training["selected_checkpoint_per_distance"][f"d{distance}"]
+        for config in SWEEP_CONFIGS:
+            result = training["per_distance"][f"d{distance}"]["per_config"][str(config["config_id"])]
+            final = result["final_epoch"]
+            lines.append(
+                f"- Config {config['config_id']}: val_balanced={final['balanced_accuracy']}, "
+                f"positive_f1={final['positive_f1']}, val_loss={final['validation_loss']}"
+            )
+        comparison = training["previous_gate_comparison"][f"d{distance}"]
+        lines.append(f"- Selected checkpoint: `{selected['checkpoint_path']}`")
+        lines.append(
+            f"- Previous gate balanced accuracy comparison: B175={comparison['b175_balanced_accuracy']}, "
+            f"B176={comparison['b176_selected_balanced_accuracy']}, "
+            f"delta={comparison['balanced_accuracy_delta']} "
+            f"({comparison['balanced_accuracy_direction']})"
+        )
+    lines.extend(["", "## Selected Checkpoint LER Diagnostic"])
+    for distance in DISTANCES:
+        row = ler["per_distance"][f"d{distance}"]
+        comparison = ler["previous_gate_comparison"][f"d{distance}"]
+        lines.append(
+            f"- d={distance}: failures={row['failure_count']}/{row['sample_count']}, "
+            f"observed_failure_rate={row['observed_failure_rate']}, "
+            f"Wilson95=[{row['wilson_95_ci']['lower']}, {row['wilson_95_ci']['upper']}]"
+        )
+        lines.append(
+            f"- d={distance} previous gate LER comparison: B175={comparison['b175_observed_failure_rate']}, "
+            f"B176={comparison['b176_observed_failure_rate']}, "
+            f"delta={comparison['observed_failure_rate_delta']} "
+            f"({comparison['observed_failure_rate_direction']})"
+        )
+    lines.extend(["", "## Artifacts"])
+    lines.extend(f"- `{path}`" for path in GENERATED_ARTIFACT_PATHS)
+    lines.extend(["", "## Limitations"])
+    lines.extend(f"- {item}" for item in LIMITATIONS)
+    _write_text(REPORT_PATH, "\n".join(lines) + "\n")
+
+
+def validate_training_artifact(artifact: dict[str, Any]) -> None:
+    required = {
+        "schema_version", "gate", "purpose", "claim_scope", "paper_level_claim",
+        "benchmark_claim", "baseline_comparison_claim", "general_ler_claim",
+        "distances", "sweep_configs", "per_distance", "per_config",
+        "per_epoch_metrics", "selected_checkpoint_per_distance",
+        "checkpoint_selection_rule", "limitations",
+    }
+    if not required <= set(artifact):
+        raise ValueError("B176 training artifact schema mismatch")
+    if artifact["distances"] != [3, 5]:
+        raise ValueError("B176 distances mismatch")
+    if any(artifact[key] is not False for key in ("paper_level_claim", "benchmark_claim", "baseline_comparison_claim", "general_ler_claim")):
+        raise ValueError("B176 claim flags must be false")
+    for row in artifact["per_epoch_metrics"]:
+        for key in ("train_loss", "validation_loss"):
+            if not math.isfinite(float(row[key])):
+                raise ValueError(f"non-finite loss: {key}")
+        for key in ("train_accuracy", "validation_accuracy", "positive_precision", "positive_recall", "positive_f1", "balanced_accuracy"):
+            if not 0.0 <= float(row[key]) <= 1.0:
+                raise ValueError(f"metric out of range: {key}")
+        for key in ("tp", "tn", "fp", "fn"):
+            if not isinstance(row[key], int) or row[key] < 0:
+                raise ValueError(f"invalid confusion count: {key}")
+    for selected in artifact["selected_checkpoint_per_distance"].values():
+        if not (_root() / selected["checkpoint_path"]).is_file():
+            raise FileNotFoundError(selected["checkpoint_path"])
+
+
+def validate_ler_artifact(artifact: dict[str, Any]) -> None:
+    required = {
+        "schema_version", "gate", "purpose", "claim_scope", "paper_level_claim",
+        "benchmark_claim", "baseline_comparison_claim", "general_ler_claim",
+        "per_distance", "diagnostic_config", "sample_count", "success_count",
+        "failure_count", "observed_failure_rate", "wilson_95_ci", "limitations",
+    }
+    if not required <= set(artifact):
+        raise ValueError("B176 LER artifact schema mismatch")
+    if any(artifact[key] is not False for key in ("paper_level_claim", "benchmark_claim", "baseline_comparison_claim", "general_ler_claim")):
+        raise ValueError("B176 LER claim flags must be false")
+    for row in artifact["per_distance"].values():
+        if row["sample_count"] <= 0:
+            raise ValueError("sample_count must be positive")
+        if row["success_count"] + row["failure_count"] != row["sample_count"]:
+            raise ValueError("LER count mismatch")
+        rate = row["observed_failure_rate"]
+        lower = row["wilson_95_ci"]["lower"]
+        upper = row["wilson_95_ci"]["upper"]
+        if not (0.0 <= lower <= rate <= upper <= 1.0):
+            raise ValueError("Wilson interval mismatch")
+
+
+def validate_generated_files() -> None:
+    for path in GENERATED_ARTIFACT_PATHS:
+        if not (_root() / path).is_file():
+            raise FileNotFoundError(str(path))
+
+
+def run_extended_bounded_training_scale_diagnostic() -> dict[str, Any]:
+    training = _build_training_artifact()
+    ler, per_sample_records = _build_ler_artifact(training)
+    _write_text(TRAINING_JSON_PATH, json.dumps(training, indent=2, sort_keys=True) + "\n")
+    _write_training_csv(training)
+    _plot_metric(training, LOSS_PLOT_PATH, ("train_loss", "validation_loss"))
+    _plot_metric(training, ACCURACY_PLOT_PATH, ("train_accuracy", "validation_accuracy"), fixed_range=(0.0, 1.0))
+    _plot_metric(training, POSITIVE_PLOT_PATH, ("positive_precision", "positive_recall", "positive_f1"), fixed_range=(0.0, 1.0))
+    _plot_metric(training, BALANCED_PLOT_PATH, ("balanced_accuracy",), fixed_range=(0.0, 1.0))
+    _write_text(LER_JSON_PATH, json.dumps(ler, indent=2, sort_keys=True) + "\n")
+    _write_ler_csv(ler)
+    _write_text(PER_SAMPLE_PATH, "".join(json.dumps(row, sort_keys=True) + "\n" for row in per_sample_records))
+    _write_report(training, ler)
+    validate_generated_files()
+    return {"training": training, "ler": ler}
+
+
+def main() -> None:
+    run_extended_bounded_training_scale_diagnostic()
+
+
+if __name__ == "__main__":
+    main()

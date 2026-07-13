@@ -1,0 +1,46 @@
+{
+  "baseline_comparison_claim": false,
+  "benchmark_claim": false,
+  "checkpoint_ler": [
+    {
+      "checkpoint_epoch": 1,
+      "checkpoint_path": "artifacts/current/checkpoints/d3_epoch_001.pt",
+      "diagnostic_config": {
+        "noise": {
+          "after_clifford_depolarization": 0.05,
+          "after_reset_flip_probability": 0.05,
+          "before_measure_flip_probability": 0.05,
+          "before_round_data_depolarization": 0.05
+        },
+        "rounds": 3,
+        "seed": 37179,
+        "task": "surface_code:rotated_memory_x"
+      },
+      "distance": 3,
+      "failure_count": 2,
+      "observed_failure_rate": 0.5,
+      "sample_count": 4,
+      "success_count": 2,
+      "threshold": 0.0,
+      "wilson_95_ci": {
+        "lower": 0.15003899,
+        "upper": 0.84996101
+      }
+    }
+  ],
+  "claim_scope": "diagnostic only",
+  "created_at_utc": "2026-07-08T01:26:35.218847+00:00",
+  "current_head": "3e9408a2c2bb3202d0a3c4158bbf6c8bd7e1ae6f",
+  "general_ler_claim": false,
+  "paper_level_claim": false,
+  "paths": {
+    "checkpoint_ler_csv": "artifacts/current/metrics/checkpoint_ler.csv",
+    "checkpoint_ler_json": "artifacts/current/metrics/checkpoint_ler.json"
+  },
+  "pipeline": "core_observable_decoder",
+  "sample_count_per_checkpoint": 4,
+  "schema_version": "core_checkpoint_ler_v0",
+  "thresholds": [
+    0.0
+  ]
+}

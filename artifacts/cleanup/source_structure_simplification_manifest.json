@@ -1,0 +1,1380 @@
+{
+  "claim_flags": {
+    "baseline_comparison_claim": false,
+    "benchmark_claim": false,
+    "general_ler_claim": false,
+    "paper_level_claim": false
+  },
+  "core_closure_entrypoints": [
+    "cascade_decoding.training.train_observable_decoder",
+    "cascade_decoding.evaluation.evaluate_observable_decoder",
+    "cascade_decoding.evaluation.paper_axis_diagnostics",
+    "cascade_decoding.models.torch_cascade"
+  ],
+  "deleted_files": [],
+  "import_graph_core_closure": [
+    "src/cascade_decoding/adapters/stim_batch.py",
+    "src/cascade_decoding/adapters/stim_lattice.py",
+    "src/cascade_decoding/adapters/stim_supervised.py",
+    "src/cascade_decoding/checkpoints/schema.py",
+    "src/cascade_decoding/checkpoints/torch_io.py",
+    "src/cascade_decoding/data/stim_generator.py",
+    "src/cascade_decoding/data/stim_surface_adapter.py",
+    "src/cascade_decoding/evaluation/evaluate_observable_decoder.py",
+    "src/cascade_decoding/evaluation/paper_axis_diagnostics.py",
+    "src/cascade_decoding/geometry/types.py",
+    "src/cascade_decoding/models/torch_cascade.py",
+    "src/cascade_decoding/models/torch_embedding.py",
+    "src/cascade_decoding/models/torch_head.py",
+    "src/cascade_decoding/models/torch_pooling.py",
+    "src/cascade_decoding/models/torch_scatter.py",
+    "src/cascade_decoding/models/torch_surface_conv.py",
+    "src/cascade_decoding/training/train_observable_decoder.py"
+  ],
+  "kept_core_files": [
+    "src/cascade_decoding/__init__.py",
+    "src/cascade_decoding/adapters/__init__.py",
+    "src/cascade_decoding/adapters/stim_batch.py",
+    "src/cascade_decoding/adapters/stim_lattice.py",
+    "src/cascade_decoding/adapters/stim_supervised.py",
+    "src/cascade_decoding/checkpoints/__init__.py",
+    "src/cascade_decoding/checkpoints/schema.py",
+    "src/cascade_decoding/checkpoints/torch_io.py",
+    "src/cascade_decoding/data/__init__.py",
+    "src/cascade_decoding/data/stim_generator.py",
+    "src/cascade_decoding/data/stim_surface_adapter.py",
+    "src/cascade_decoding/evaluation/__init__.py",
+    "src/cascade_decoding/evaluation/evaluate_observable_decoder.py",
+    "src/cascade_decoding/evaluation/intervals.py",
+    "src/cascade_decoding/evaluation/paper_axis_diagnostics.py",
+    "src/cascade_decoding/evaluation/plot_training_diagnostics.py",
+    "src/cascade_decoding/evaluation/statistical_result.py",
+    "src/cascade_decoding/geometry/__init__.py",
+    "src/cascade_decoding/geometry/surface_code.py",
+    "src/cascade_decoding/geometry/types.py",
+    "src/cascade_decoding/models/__init__.py",
+    "src/cascade_decoding/models/torch_cascade.py",
+    "src/cascade_decoding/models/torch_embedding.py",
+    "src/cascade_decoding/models/torch_head.py",
+    "src/cascade_decoding/models/torch_pooling.py",
+    "src/cascade_decoding/models/torch_scatter.py",
+    "src/cascade_decoding/models/torch_surface_conv.py",
+    "src/cascade_decoding/training/__init__.py",
+    "src/cascade_decoding/training/train_observable_decoder.py",
+    "scripts/run_training_diagnostic.py",
+    "scripts/run_paper_axis_diagnostic.py",
+    "scripts/smoke/core_training_pipeline_smoke.py",
+    "scripts/smoke/paper_axis_pipeline_smoke.py"
+  ],
+  "moved_to_legacy": [
+    {
+      "from": "scripts/diagnostics/run_controlled_metric_foundation_diagnostics.py",
+      "to": "scripts/legacy_archive/diagnostics/run_controlled_metric_foundation_diagnostics.py"
+    },
+    {
+      "from": "scripts/diagnostics/run_controlled_training_debug_diagnostics.py",
+      "to": "scripts/legacy_archive/diagnostics/run_controlled_training_debug_diagnostics.py"
+    },
+    {
+      "from": "scripts/smoke/benchmark_candidate_dry_run_smoke.py",
+      "to": "scripts/smoke/legacy_archive/benchmark_candidate_dry_run_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/benchmark_candidate_schema_smoke.py",
+      "to": "scripts/smoke/legacy_archive/benchmark_candidate_schema_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/benchmark_candidate_tiny_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/benchmark_candidate_tiny_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/benchmark_dry_run_smoke.py",
+      "to": "scripts/smoke/legacy_archive/benchmark_dry_run_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/benchmark_harness_skeleton_smoke.py",
+      "to": "scripts/smoke/legacy_archive/benchmark_harness_skeleton_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_checkpoint_handoff_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_checkpoint_handoff_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_controlled_checkpoint_eval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_controlled_checkpoint_eval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_controlled_training_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_controlled_training_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_final_ler_claim_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_final_ler_claim_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_ler_curve_config_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_ler_curve_config_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_ler_curve_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_ler_curve_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_ler_estimate_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_ler_estimate_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_metric_computation_and_report_consolidation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_metric_computation_and_report_consolidation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_performance_measurement_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_performance_measurement_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_persistent_checkpoint_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_persistent_checkpoint_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_prediction_score_export_dependency_rerun_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_prediction_score_export_dependency_rerun_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_prediction_score_export_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_prediction_score_export_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_prediction_score_export_persistence_after_validation_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_prediction_score_export_persistence_after_validation_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retraining_curve_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retraining_curve_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retraining_curve_interpretation_report_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retraining_curve_interpretation_report_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retry_after_target_payload_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retry_after_target_payload_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retry_after_target_payload_final_export_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retry_after_target_payload_final_export_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retry_after_target_payload_final_status_consolidation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retry_after_target_payload_final_status_consolidation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_retry_after_target_payload_result_integration_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_retry_after_target_payload_result_integration_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_runtime_timing_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_runtime_timing_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_same_sample_paired_counts_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_same_sample_paired_counts_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_same_sample_pymatching_baseline_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_same_sample_pymatching_baseline_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_same_sample_statistical_summary_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_same_sample_statistical_summary_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_small_evaluation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_small_evaluation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_train_eval_handoff_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_train_eval_handoff_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/bounded_training_loop_smoke.py",
+      "to": "scripts/smoke/legacy_archive/bounded_training_loop_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/check_to_data_vs_stim_smoke.py",
+      "to": "scripts/smoke/legacy_archive/check_to_data_vs_stim_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/checkpoint_persistence_config_smoke.py",
+      "to": "scripts/smoke/legacy_archive/checkpoint_persistence_config_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/checkpoint_persistence_dry_run_smoke.py",
+      "to": "scripts/smoke/legacy_archive/checkpoint_persistence_dry_run_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/checkpoint_save_load_smoke.py",
+      "to": "scripts/smoke/legacy_archive/checkpoint_save_load_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/comprehensive_metric_foundation_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/comprehensive_metric_foundation_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_bounded_retraining_curve_plotting_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_bounded_retraining_curve_plotting_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_comparability_matrix_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_comparability_matrix_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_data_interface_inspection_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_data_interface_inspection_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_data_interface_recovery_implementation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_data_interface_recovery_implementation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_final_bounded_report_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_final_bounded_report_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_followup_retry_after_source_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_followup_retry_after_source_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_followup_source_repair_after_unavailable_diagnosis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_followup_source_repair_after_unavailable_diagnosis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_internal_baseline_interpretation_report_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_internal_baseline_interpretation_report_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_internal_baseline_interpretation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_internal_baseline_interpretation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_larger_scale_benchmark_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_larger_scale_benchmark_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_measured_comparison_report_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_measured_comparison_report_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_paper_reference_extraction_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_paper_reference_extraction_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_per_sample_export_retry_after_data_interface_recovery_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_per_sample_export_retry_after_data_interface_recovery_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_per_sample_export_retry_unavailable_diagnosis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_per_sample_export_retry_unavailable_diagnosis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_per_sample_score_target_export_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_per_sample_score_target_export_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_post_repair_per_sample_export_retry_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_post_repair_per_sample_export_retry_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_post_repair_per_sample_export_unavailable_diagnosis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_post_repair_per_sample_export_unavailable_diagnosis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_post_retry_unavailable_diagnosis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_post_retry_unavailable_diagnosis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_presentation_artifacts_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_presentation_artifacts_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_probe_reference_capture_for_gated_integration_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_probe_reference_capture_for_gated_integration_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_probe_to_gated_integration_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_probe_to_gated_integration_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_repository_performance_evaluation_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_repository_performance_evaluation_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_repository_performance_presentation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_repository_performance_presentation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_repository_performance_report_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_repository_performance_report_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_repository_performance_summary_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_repository_performance_summary_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_result_artifact_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_result_artifact_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_retry_after_probe_to_gated_integration_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_retry_after_probe_to_gated_integration_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_retry_after_target_binding_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_retry_after_target_binding_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_target_gt_obs_source_binding_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_target_gt_obs_source_binding_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_targeted_interface_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_targeted_interface_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/controlled_threshold_sweep_diagnostic_execution_smoke.py",
+      "to": "scripts/smoke/legacy_archive/controlled_threshold_sweep_diagnostic_execution_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/core_plotting_pipeline_smoke.py",
+      "to": "scripts/smoke/legacy_archive/core_plotting_pipeline_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/core_smoke.py",
+      "to": "scripts/smoke/legacy_archive/core_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/data_interface_recovery_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/data_interface_recovery_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/data_interface_recovery_implementation_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/data_interface_recovery_implementation_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/final_bounded_report_policy_smoke.py",
+      "to": "scripts/smoke/legacy_archive/final_bounded_report_policy_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/followup_retry_after_source_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/followup_retry_after_source_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/followup_retry_unavailable_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/followup_retry_unavailable_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/integrated_larger_scale_benchmark_artifacts_smoke.py",
+      "to": "scripts/smoke/legacy_archive/integrated_larger_scale_benchmark_artifacts_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/internal_baseline_interpretation_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/internal_baseline_interpretation_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/larger_scale_benchmark_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/larger_scale_benchmark_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/bounded_retraining_diagnostic_curves_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/bounded_retraining_diagnostic_curves_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/bounded_sample_epoch_sweep_ler_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/bounded_sample_epoch_sweep_ler_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/extended_bounded_training_scale_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/extended_bounded_training_scale_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/gpt_training_model_ler_analysis_bundle_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/gpt_training_model_ler_analysis_bundle_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/loss_ler_trend_plot_regeneration_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/loss_ler_trend_plot_regeneration_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/legacy/loss_ler_trend_training_diagnostic_smoke.py",
+      "to": "scripts/smoke/legacy_archive/legacy/loss_ler_trend_training_diagnostic_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/logical_error_rate_smoke.py",
+      "to": "scripts/smoke/legacy_archive/logical_error_rate_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/logical_support_vs_stim_smoke.py",
+      "to": "scripts/smoke/legacy_archive/logical_support_vs_stim_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/metric_foundation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/metric_foundation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/metric_input_bundle_refresh_from_bounded_prediction_score_export_smoke.py",
+      "to": "scripts/smoke/legacy_archive/metric_input_bundle_refresh_from_bounded_prediction_score_export_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/metric_input_bundle_refresh_from_persisted_prediction_score_export_smoke.py",
+      "to": "scripts/smoke/legacy_archive/metric_input_bundle_refresh_from_persisted_prediction_score_export_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/metric_input_bundle_wiring_smoke.py",
+      "to": "scripts/smoke/legacy_archive/metric_input_bundle_wiring_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/paper_aligned_comparison_gap_analysis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/paper_aligned_comparison_gap_analysis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/per_sample_export_result_interpretation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/per_sample_export_result_interpretation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/per_sample_export_retry_after_data_interface_recovery_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/per_sample_export_retry_after_data_interface_recovery_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/per_sample_export_retry_unavailable_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/per_sample_export_retry_unavailable_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/per_sample_score_target_export_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/per_sample_score_target_export_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/performance_measurement_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/performance_measurement_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/persistent_checkpoint_eval_prep_smoke.py",
+      "to": "scripts/smoke/legacy_archive/persistent_checkpoint_eval_prep_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_repair_followup_source_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_repair_followup_source_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_repair_per_sample_export_retry_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_repair_per_sample_export_retry_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_repair_per_sample_export_unavailable_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_repair_per_sample_export_unavailable_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_retry_target_binding_unavailable_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_retry_target_binding_unavailable_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_retry_target_binding_unavailable_diagnosis_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_retry_target_binding_unavailable_diagnosis_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/post_retry_unavailable_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/post_retry_unavailable_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/prediction_score_reference_availability_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/prediction_score_reference_availability_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/prediction_score_reference_materialization_smoke.py",
+      "to": "scripts/smoke/legacy_archive/prediction_score_reference_materialization_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/prediction_score_reference_producer_wiring_smoke.py",
+      "to": "scripts/smoke/legacy_archive/prediction_score_reference_producer_wiring_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/prediction_target_pairing_readiness_smoke.py",
+      "to": "scripts/smoke/legacy_archive/prediction_target_pairing_readiness_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/presentation_artifact_policy_smoke.py",
+      "to": "scripts/smoke/legacy_archive/presentation_artifact_policy_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/probe_reference_capture_for_gated_integration_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/probe_reference_capture_for_gated_integration_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/probe_to_gated_integration_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/probe_to_gated_integration_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/real_training_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/real_training_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/repository_performance_evaluation_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/repository_performance_evaluation_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/result_artifact_policy_smoke.py",
+      "to": "scripts/smoke/legacy_archive/result_artifact_policy_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_probe_to_gated_integration_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_probe_to_gated_integration_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_target_binding_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_target_binding_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_target_payload_direct_source_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_target_payload_direct_source_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_target_payload_materialization_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_target_payload_materialization_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_target_source_input_contract_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_target_source_input_contract_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_after_target_source_input_contract_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_after_target_source_input_contract_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_record_target_payload_caller_contract_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_record_target_payload_caller_contract_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_record_target_payload_caller_contract_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_record_target_payload_caller_contract_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_record_target_source_input_contract_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_record_target_source_input_contract_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/retry_record_target_source_input_contract_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/retry_record_target_source_input_contract_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/runtime_timing_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/runtime_timing_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/runtime_timing_schema_smoke.py",
+      "to": "scripts/smoke/legacy_archive/runtime_timing_schema_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/same_sample_target_source_path_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/same_sample_target_source_path_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/same_sample_target_source_path_smoke.py",
+      "to": "scripts/smoke/legacy_archive/same_sample_target_source_path_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/statistical_evaluation_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/statistical_evaluation_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/statistical_evaluation_dry_run_smoke.py",
+      "to": "scripts/smoke/legacy_archive/statistical_evaluation_dry_run_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/statistical_result_schema_smoke.py",
+      "to": "scripts/smoke/legacy_archive/statistical_result_schema_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_detector_lattice_mapping_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_detector_lattice_mapping_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_dets_and_obs_parse_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_dets_and_obs_parse_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_generator_shape_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_generator_shape_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_minimal_supervised_train_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_minimal_supervised_train_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_supervised_batch_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_supervised_batch_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_surface_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_surface_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_tiny_evaluation_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_tiny_evaluation_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/stim_tiny_pymatching_comparison_smoke.py",
+      "to": "scripts/smoke/legacy_archive/stim_tiny_pymatching_comparison_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/supervised_batch_target_payload_capture_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/supervised_batch_target_payload_capture_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/supervised_batch_target_payload_capture_smoke.py",
+      "to": "scripts/smoke/legacy_archive/supervised_batch_target_payload_capture_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/synthetic_interval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/synthetic_interval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/target_gt_obs_source_binding_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/target_gt_obs_source_binding_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/target_materialization_contract_diagnosis_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/target_materialization_contract_diagnosis_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/target_materialization_contract_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/target_materialization_contract_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/target_materialization_contract_repair_smoke.py",
+      "to": "scripts/smoke/legacy_archive/target_materialization_contract_repair_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/targeted_interface_repair_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/targeted_interface_repair_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/threshold_sweep_diagnostic_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/threshold_sweep_diagnostic_approval_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_cascade_adapter_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_cascade_adapter_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_cascade_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_cascade_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_cascade_surface_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_cascade_surface_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_embedding_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_embedding_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_head_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_head_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_loss_backward_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_loss_backward_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_pooling_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_pooling_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_prediction_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_prediction_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_scatter_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_scatter_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_single_optimizer_step_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_single_optimizer_step_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_surface_conv_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_surface_conv_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_tiny_overfit_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_tiny_overfit_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_train_step_loop_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_train_step_loop_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_training_config_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_training_config_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/torch_training_step_smoke.py",
+      "to": "scripts/smoke/legacy_archive/torch_training_step_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/training_debug_capture_smoke.py",
+      "to": "scripts/smoke/legacy_archive/training_debug_capture_smoke.py"
+    },
+    {
+      "from": "scripts/smoke/training_debug_data_capture_approval_smoke.py",
+      "to": "scripts/smoke/legacy_archive/training_debug_data_capture_approval_smoke.py"
+    },
+    {
+      "from": "src/cascade_decoding/adapters/cascade_faithful_adapter.py",
+      "to": "src/cascade_decoding/legacy_archive/adapters/cascade_faithful_adapter.py"
+    },
+    {
+      "from": "src/cascade_decoding/adapters/decoder_adapter.py",
+      "to": "src/cascade_decoding/legacy_archive/adapters/decoder_adapter.py"
+    },
+    {
+      "from": "src/cascade_decoding/adapters/pymatching_adapter.py",
+      "to": "src/cascade_decoding/legacy_archive/adapters/pymatching_adapter.py"
+    },
+    {
+      "from": "src/cascade_decoding/adapters/torch_cascade_adapter.py",
+      "to": "src/cascade_decoding/legacy_archive/adapters/torch_cascade_adapter.py"
+    },
+    {
+      "from": "src/cascade_decoding/adapters/torch_prediction.py",
+      "to": "src/cascade_decoding/legacy_archive/adapters/torch_prediction.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/__init__.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/__init__.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/benchmark_candidate.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/benchmark_candidate.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/benchmark_candidate_dry_run.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/benchmark_candidate_dry_run.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/config.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/config.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/dry_run.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/dry_run.py"
+    },
+    {
+      "from": "src/cascade_decoding/benchmark/timing_schema.py",
+      "to": "src/cascade_decoding/legacy_archive/benchmark/timing_schema.py"
+    },
+    {
+      "from": "src/cascade_decoding/checkpoints/persistence_config.py",
+      "to": "src/cascade_decoding/legacy_archive/checkpoints/persistence_config.py"
+    },
+    {
+      "from": "src/cascade_decoding/checkpoints/persistence_dry_run.py",
+      "to": "src/cascade_decoding/legacy_archive/checkpoints/persistence_dry_run.py"
+    },
+    {
+      "from": "src/cascade_decoding/checkpoints/torch_persistent_handoff.py",
+      "to": "src/cascade_decoding/legacy_archive/checkpoints/torch_persistent_handoff.py"
+    },
+    {
+      "from": "src/cascade_decoding/data/decode_batch.py",
+      "to": "src/cascade_decoding/legacy_archive/data/decode_batch.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_final_ler_claim.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_final_ler_claim.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_ler_curve_config.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_ler_curve_config.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_ler_curve_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_ler_curve_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_ler_estimate.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_ler_estimate.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_metric_computation_and_report_consolidation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_metric_computation_and_report_consolidation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_performance_measurement_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_performance_measurement_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_prediction_score_export_dependency_rerun.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_prediction_score_export_dependency_rerun.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_prediction_score_export_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_prediction_score_export_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_prediction_score_export_persistence_after_validation_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_prediction_score_export_persistence_after_validation_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retraining_curve_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retraining_curve_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retraining_curve_interpretation_report.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retraining_curve_interpretation_report.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retry_after_target_payload_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retry_after_target_payload_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retry_after_target_payload_final_export.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retry_after_target_payload_final_export.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retry_after_target_payload_final_status_consolidation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retry_after_target_payload_final_status_consolidation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_retry_after_target_payload_result_integration.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_retry_after_target_payload_result_integration.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/bounded_runtime_timing_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/bounded_runtime_timing_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/comparability_matrix_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/comparability_matrix_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/comprehensive_metric_foundation_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/comprehensive_metric_foundation_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_bounded_retraining_curve_plotting_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_bounded_retraining_curve_plotting_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_comparability_matrix.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_comparability_matrix.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_data_interface_inspection.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_data_interface_inspection.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_data_interface_recovery_implementation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_data_interface_recovery_implementation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_final_bounded_report.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_final_bounded_report.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_followup_retry_after_source_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_followup_retry_after_source_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_followup_retry_unavailable_diagnosis_with_probe_path_comparison.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_followup_source_repair_after_unavailable_diagnosis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_followup_source_repair_after_unavailable_diagnosis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_internal_baseline_interpretation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_internal_baseline_interpretation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_internal_baseline_interpretation_report.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_internal_baseline_interpretation_report.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_larger_scale_benchmark_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_larger_scale_benchmark_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_measured_comparison_report.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_measured_comparison_report.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_metric_foundation_diagnostics.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_metric_foundation_diagnostics.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_paper_reference_extraction.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_paper_reference_extraction.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_per_sample_export_retry_after_data_interface_recovery.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_per_sample_export_retry_after_data_interface_recovery.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_per_sample_export_retry_unavailable_diagnosis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_per_sample_export_retry_unavailable_diagnosis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_per_sample_score_target_export_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_per_sample_score_target_export_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_post_repair_per_sample_export_retry.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_post_repair_per_sample_export_retry.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_post_repair_per_sample_export_unavailable_diagnosis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_post_repair_per_sample_export_unavailable_diagnosis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_post_retry_unavailable_diagnosis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_post_retry_unavailable_diagnosis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_presentation_artifacts.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_presentation_artifacts.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_probe_reference_capture_for_gated_integration.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_probe_reference_capture_for_gated_integration.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_probe_to_gated_integration_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_probe_to_gated_integration_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_repository_performance_evaluation_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_repository_performance_evaluation_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_repository_performance_presentation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_repository_performance_presentation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_repository_performance_report.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_repository_performance_report.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_repository_performance_summary.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_repository_performance_summary.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_result_artifact.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_result_artifact.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_retry_after_probe_to_gated_integration_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_retry_after_probe_to_gated_integration_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_retry_after_target_binding_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_retry_after_target_binding_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_target_gt_obs_source_binding_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_target_gt_obs_source_binding_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_targeted_interface_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_targeted_interface_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_threshold_sweep_diagnostic_execution.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_threshold_sweep_diagnostic_execution.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/controlled_training_debug_diagnostics.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/controlled_training_debug_diagnostics.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/data_interface_recovery_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/data_interface_recovery_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/data_interface_recovery_implementation_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/data_interface_recovery_implementation_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/final_bounded_report_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/final_bounded_report_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/followup_retry_after_source_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/followup_retry_after_source_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/followup_retry_unavailable_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/followup_retry_unavailable_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/integrated_larger_scale_benchmark_artifacts.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/integrated_larger_scale_benchmark_artifacts.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/internal_baseline_interpretation_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/internal_baseline_interpretation_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/internal_baseline_interpretation_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/internal_baseline_interpretation_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/internal_baseline_interpretation_report_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/internal_baseline_interpretation_report_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/larger_scale_benchmark_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/larger_scale_benchmark_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/__init__.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/__init__.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/bounded_retraining_diagnostic_curves.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/bounded_retraining_diagnostic_curves.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/bounded_sample_epoch_sweep_ler_diagnostic.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/bounded_sample_epoch_sweep_ler_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/extended_bounded_training_scale_diagnostic.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/extended_bounded_training_scale_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/gpt_training_model_ler_analysis_bundle.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/gpt_training_model_ler_analysis_bundle.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/legacy/loss_ler_trend_training_diagnostic.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/legacy/loss_ler_trend_training_diagnostic.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/measured_comparison_report_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/measured_comparison_report_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/metric_foundation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/metric_foundation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/metric_input_bundle_refresh_from_bounded_prediction_score_export.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/metric_input_bundle_refresh_from_bounded_prediction_score_export.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/metric_input_bundle_refresh_from_persisted_prediction_score_export.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/metric_input_bundle_refresh_from_persisted_prediction_score_export.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/metric_input_bundle_wiring.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/metric_input_bundle_wiring.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/paper_aligned_comparison_gap_analysis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/paper_aligned_comparison_gap_analysis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/paper_reference_extraction_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/paper_reference_extraction_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/per_sample_export_result_interpretation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/per_sample_export_result_interpretation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/per_sample_export_retry_after_data_interface_recovery_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/per_sample_export_retry_after_data_interface_recovery_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/per_sample_export_retry_unavailable_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/per_sample_export_retry_unavailable_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/per_sample_score_target_export_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/per_sample_score_target_export_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/performance_measurement_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/performance_measurement_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_repair_followup_source_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_repair_followup_source_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_repair_per_sample_export_retry_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_repair_per_sample_export_retry_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_repair_per_sample_export_unavailable_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_repair_per_sample_export_unavailable_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_retry_target_binding_unavailable_diagnosis.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_retry_target_binding_unavailable_diagnosis.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_retry_target_binding_unavailable_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_retry_target_binding_unavailable_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/post_retry_unavailable_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/post_retry_unavailable_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/prediction_score_reference_availability_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/prediction_score_reference_availability_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/prediction_score_reference_materialization.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/prediction_score_reference_materialization.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/prediction_score_reference_producer_wiring.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/prediction_score_reference_producer_wiring.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/prediction_target_pairing_readiness.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/prediction_target_pairing_readiness.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/presentation_artifact_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/presentation_artifact_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/probe_reference_capture_for_gated_integration_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/probe_reference_capture_for_gated_integration_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/probe_to_gated_integration_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/probe_to_gated_integration_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/repository_performance_evaluation_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/repository_performance_evaluation_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/repository_performance_presentation_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/repository_performance_presentation_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/repository_performance_report_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/repository_performance_report_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/repository_performance_summary_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/repository_performance_summary_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/result_artifact_policy.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/result_artifact_policy.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_after_probe_to_gated_integration_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_after_probe_to_gated_integration_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_after_target_binding_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_after_target_binding_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_after_target_payload_materialization.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_after_target_payload_materialization.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_after_target_source_input_contract_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_after_target_source_input_contract_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_after_target_source_input_contract_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_after_target_source_input_contract_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_record_target_payload_caller_contract_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_record_target_payload_caller_contract_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_record_target_payload_caller_contract_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_record_target_payload_caller_contract_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_record_target_source_input_contract_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_record_target_source_input_contract_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/retry_record_target_source_input_contract_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/retry_record_target_source_input_contract_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/runtime_timing_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/runtime_timing_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/same_sample_paired_counts.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/same_sample_paired_counts.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/same_sample_statistical_summary.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/same_sample_statistical_summary.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/same_sample_target_source_path.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/same_sample_target_source_path.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/same_sample_target_source_path_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/same_sample_target_source_path_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/statistical_evaluation_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/statistical_evaluation_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/statistical_evaluation_dry_run.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/statistical_evaluation_dry_run.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/supervised_batch_target_payload_capture.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/supervised_batch_target_payload_capture.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/supervised_batch_target_payload_capture_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/supervised_batch_target_payload_capture_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/target_gt_obs_source_binding_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/target_gt_obs_source_binding_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/target_materialization_contract_diagnosis_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/target_materialization_contract_diagnosis_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/target_materialization_contract_repair.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/target_materialization_contract_repair.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/target_materialization_contract_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/target_materialization_contract_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/targeted_interface_repair_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/targeted_interface_repair_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/threshold_sweep_diagnostic_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/threshold_sweep_diagnostic_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/torch_bounded_controlled_checkpoint_eval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/torch_bounded_controlled_checkpoint_eval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/torch_bounded_evaluation.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/torch_bounded_evaluation.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/torch_persistent_checkpoint_eval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/torch_persistent_checkpoint_eval.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/torch_pymatching_same_sample_baseline.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/torch_pymatching_same_sample_baseline.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/training_debug_capture.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/training_debug_capture.py"
+    },
+    {
+      "from": "src/cascade_decoding/evaluation/training_debug_data_capture_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/evaluation/training_debug_data_capture_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/metrics/__init__.py",
+      "to": "src/cascade_decoding/legacy_archive/metrics/__init__.py"
+    },
+    {
+      "from": "src/cascade_decoding/metrics/logical_error_rate.py",
+      "to": "src/cascade_decoding/legacy_archive/metrics/logical_error_rate.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/cascade_surface.py",
+      "to": "src/cascade_decoding/legacy_archive/models/cascade_surface.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/embedding.py",
+      "to": "src/cascade_decoding/legacy_archive/models/embedding.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/pooling.py",
+      "to": "src/cascade_decoding/legacy_archive/models/pooling.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/scatter.py",
+      "to": "src/cascade_decoding/legacy_archive/models/scatter.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/surface_conv.py",
+      "to": "src/cascade_decoding/legacy_archive/models/surface_conv.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/torch_cascade_surface.py",
+      "to": "src/cascade_decoding/legacy_archive/models/torch_cascade_surface.py"
+    },
+    {
+      "from": "src/cascade_decoding/models/torch_surface.py",
+      "to": "src/cascade_decoding/legacy_archive/models/torch_surface.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/real_training_approval.py",
+      "to": "src/cascade_decoding/legacy_archive/training/real_training_approval.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/torch_bounded_controlled_training.py",
+      "to": "src/cascade_decoding/legacy_archive/training/torch_bounded_controlled_training.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/torch_bounded_handoff.py",
+      "to": "src/cascade_decoding/legacy_archive/training/torch_bounded_handoff.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/torch_config.py",
+      "to": "src/cascade_decoding/legacy_archive/training/torch_config.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/torch_loop.py",
+      "to": "src/cascade_decoding/legacy_archive/training/torch_loop.py"
+    },
+    {
+      "from": "src/cascade_decoding/training/torch_step.py",
+      "to": "src/cascade_decoding/legacy_archive/training/torch_step.py"
+    }
+  ],
+  "notes": [
+    "Non-core source and smoke modules were moved to legacy_archive rather than deleted.",
+    "plot_training_diagnostics.py is retained because run_training_diagnostic.py and the core smoke import it.",
+    "statistical_result.py is retained because intervals.py imports its count-summary schema helpers.",
+    "B180 did not intentionally stage checkpoint or current metric artifact changes.",
+    "Pre-existing checkpoint artifact deletions are not part of B180 and are excluded from deleted_files."
+  ],
+  "schema_version": "source_structure_simplification_manifest_v0",
+  "smoke_results": {
+    "core_training_pipeline_smoke": "PASS: core training pipeline smoke ok",
+    "paper_axis_pipeline_smoke": "PASS: paper axis diagnostics smoke ok",
+    "static_core_import": "PASS: core imports ok"
+  }
+}

@@ -1,0 +1,8 @@
+source_artifact,distance,physical_error_rate,bounded_failure_rate,sample_count,failure_count,success_count,checkpoint_path,x_axis_scope,y_axis_label
+artifacts/current/metrics/checkpoint_ler.json,3,0.05,0.5,4,2,2,artifacts/current/checkpoints/d3_epoch_001.pt,current_checkpoint_ler,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/loss_ler_trend_checkpoint_ler.json,3,0.05,0.495,200,99,101,artifacts/checkpoints/loss_ler_trend_d3_epoch_060.pt,best_checkpoint_by_distance,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/loss_ler_trend_checkpoint_ler.json,5,0.05,0.485,200,97,103,artifacts/checkpoints/loss_ler_trend_d5_epoch_100.pt,best_checkpoint_by_distance,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/extended_bounded_training_scale_selected_ler.json,3,0.05,0.5,200,100,100,artifacts/checkpoints/extended_bounded_training_d3_config_d.pt,selected_checkpoint_by_distance,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/extended_bounded_training_scale_selected_ler.json,5,0.05,0.53,200,106,94,artifacts/checkpoints/extended_bounded_training_d5_config_e.pt,selected_checkpoint_by_distance,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/bounded_sample_epoch_sweep_selected_ler.json,3,0.05,0.55,100,55,45,artifacts/checkpoints/bounded_sweep_d3_config_b.pt,selected_checkpoint_by_distance,Bounded observable-prediction failure rate
+artifacts/ler_diagnostics/bounded_sample_epoch_sweep_selected_ler.json,5,0.05,0.59,100,59,41,artifacts/checkpoints/bounded_sweep_d5_config_c.pt,selected_checkpoint_by_distance,Bounded observable-prediction failure rate

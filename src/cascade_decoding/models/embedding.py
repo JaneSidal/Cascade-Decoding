@@ -1,38 +1,55 @@
-"""Detector embedding shape stubs."""
+"""Detector-event embedding module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
+import torch
+from torch import nn
+
 
 @dataclass(frozen=True)
-class DetectorEmbeddingShapeConfig:
-    """Configuration for detector embedding shape helpers."""
+class EmbeddingConfig:
+    """Configuration for detector-event embedding."""
 
     hidden_dim: int
+    num_detector_values: int = 2
 
 
-def _require_positive_shape(shape: tuple[int, ...], *, name: str) -> None:
-    if any(dim <= 0 for dim in shape):
-        raise ValueError(f"{name} dimensions must be positive")
+class Embedding(nn.Module):
+    """Embed detector-event values into channel-first hidden tensors."""
 
+    config: EmbeddingConfig
 
-def detector_embedding_output_shape(
-    *,
-    detector_lattice_shape: tuple[int, int, int, int],
-    config: DetectorEmbeddingShapeConfig,
-) -> tuple[int, int, int, int, int]:
-    """Return conceptual embedding output shape ``(B, H, R, Sx, Sy)``."""
+    def __init__(self, config: EmbeddingConfig) -> None:
+        super().__init__()
+        if config.hidden_dim <= 0:
+            raise ValueError("hidden_dim must be positive")
+        if config.num_detector_values < 2:
+            raise ValueError("num_detector_values must be at least 2")
 
-    if len(detector_lattice_shape) != 4:
-        raise ValueError("detector_lattice_shape must have length 4")
-    _require_positive_shape(detector_lattice_shape, name="detector_lattice_shape")
-    if config.hidden_dim <= 0:
-        raise ValueError("hidden_dim must be positive")
+        self.config = config
+        self.embedding = nn.Embedding(config.num_detector_values, config.hidden_dim)
 
-    batch_size, rounds, sx_size, sy_size = detector_lattice_shape
-    return (batch_size, config.hidden_dim, rounds, sx_size, sy_size)
+    def forward(self, detector_lattice: torch.Tensor) -> torch.Tensor:
+        """Embed detector lattice values from ``(B, R, Sx, Sy)`` to ``(B, H, R, Sx, Sy)``."""
+
+        if not isinstance(detector_lattice, torch.Tensor):
+            raise TypeError("detector_lattice must be a torch.Tensor")
+        if detector_lattice.ndim != 4:
+            raise ValueError("detector_lattice must have rank 4")
+        if any(dim <= 0 for dim in detector_lattice.shape):
+            raise ValueError("detector_lattice dimensions must be positive")
+
+        detector_indices = detector_lattice.to(dtype=torch.long)
+        if torch.any(detector_indices < 0).item():
+            raise ValueError("detector_lattice values must be non-negative")
+        if torch.any(detector_indices >= self.config.num_detector_values).item():
+            raise ValueError("detector_lattice values exceed num_detector_values")
+
+        embedded = self.embedding(detector_indices)
+        return embedded.permute(0, 4, 1, 2, 3).contiguous()
 
 
 __all__ = [
-    "DetectorEmbeddingShapeConfig",
-    "detector_embedding_output_shape",
+    "EmbeddingConfig",
+    "Embedding",
 ]

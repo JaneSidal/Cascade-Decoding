@@ -1,41 +1,70 @@
-"""Surface convolution shape stubs."""
+"""Surface-code Conv3D backbone module for the PyTorch backend."""
 
 from dataclasses import dataclass
 
+import torch
+from torch import nn
+
 
 @dataclass(frozen=True)
-class SurfaceConvShapeConfig:
-    """Configuration for Surface Conv3D shape helpers."""
+class SurfaceConvConfig:
+    """Configuration for a shape-preserving Conv3D backbone."""
 
     hidden_dim: int
     num_layers: int
     kernel_size: int = 3
+    activation: str = "relu"
 
 
-def surface_conv_output_shape(
-    *,
-    hidden_shape: tuple[int, int, int, int, int],
-    config: SurfaceConvShapeConfig,
-) -> tuple[int, int, int, int, int]:
-    """Return unchanged conceptual hidden shape ``(B, H, R, Sx, Sy)``."""
+class SurfaceConv(nn.Module):
+    """Shape-preserving Conv3D backbone for hidden detector-lattice tensors."""
 
-    if len(hidden_shape) != 5:
-        raise ValueError("hidden_shape must have length 5")
-    if any(dim <= 0 for dim in hidden_shape):
-        raise ValueError("hidden_shape dimensions must be positive")
-    if config.hidden_dim <= 0:
-        raise ValueError("hidden_dim must be positive")
-    if config.num_layers <= 0:
-        raise ValueError("num_layers must be positive")
-    if config.kernel_size <= 0:
-        raise ValueError("kernel_size must be positive")
-    if hidden_shape[1] != config.hidden_dim:
-        raise ValueError("hidden_shape channel dimension must equal hidden_dim")
+    config: SurfaceConvConfig
 
-    return hidden_shape
+    def __init__(self, config: SurfaceConvConfig) -> None:
+        super().__init__()
+        if config.hidden_dim <= 0:
+            raise ValueError("hidden_dim must be positive")
+        if config.num_layers <= 0:
+            raise ValueError("num_layers must be positive")
+        if config.kernel_size <= 0:
+            raise ValueError("kernel_size must be positive")
+        if config.kernel_size % 2 == 0:
+            raise ValueError("kernel_size must be odd")
+        if config.activation != "relu":
+            raise ValueError('activation must be "relu"')
+
+        self.config = config
+        padding = config.kernel_size // 2
+        layers = []
+        for _ in range(config.num_layers):
+            layers.append(
+                nn.Conv3d(
+                    in_channels=config.hidden_dim,
+                    out_channels=config.hidden_dim,
+                    kernel_size=config.kernel_size,
+                    padding=padding,
+                )
+            )
+            layers.append(nn.ReLU())
+        self.layers = nn.Sequential(*layers)
+
+    def forward(self, hidden: torch.Tensor) -> torch.Tensor:
+        """Apply shape-preserving Conv3D layers to ``(B, H, R, Sx, Sy)``."""
+
+        if not isinstance(hidden, torch.Tensor):
+            raise TypeError("hidden must be a torch.Tensor")
+        if hidden.ndim != 5:
+            raise ValueError("hidden must have rank 5")
+        if any(dim <= 0 for dim in hidden.shape):
+            raise ValueError("hidden dimensions must be positive")
+        if int(hidden.shape[1]) != self.config.hidden_dim:
+            raise ValueError("hidden channel dimension must equal hidden_dim")
+
+        return self.layers(hidden)
 
 
 __all__ = [
-    "SurfaceConvShapeConfig",
-    "surface_conv_output_shape",
+    "SurfaceConvConfig",
+    "SurfaceConv",
 ]
