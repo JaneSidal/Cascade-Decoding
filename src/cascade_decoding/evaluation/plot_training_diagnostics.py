@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import csv
+import os
 from pathlib import Path
 import struct
 from typing import Any, Final
 import zlib
 
 
-CURRENT_ROOT: Final[Path] = Path("artifacts/current")
+CURRENT_ROOT: Final[Path] = Path(os.environ.get("CASCADE_SURFACE_OUTPUT_ROOT", "artifacts/current"))
 TRAINING_CSV_PATH: Final[Path] = CURRENT_ROOT / "metrics/training_metrics.csv"
 CHECKPOINT_LER_CSV_PATH: Final[Path] = CURRENT_ROOT / "metrics/checkpoint_ler.csv"
 PLOT_DIR: Final[Path] = CURRENT_ROOT / "plots"

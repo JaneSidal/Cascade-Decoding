@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 from typing import Any, Callable, Final
@@ -19,7 +20,7 @@ from cascade_decoding.checkpoints.torch_io import save_checkpoint_payload
 from cascade_decoding.data.stim_generator import make_rotated_memory_circuit, sample_dets_and_obs
 from cascade_decoding.data.stim_surface_adapter import detector_lattice_coords
 from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
-from cascade_decoding.models.cascade_surface_decoder import (
+from cascade_decoding.models.surface.cascade_surface_decoder import (
     CascadeSurfaceDecoder,
     CascadeSurfaceDecoderConfig,
 )
@@ -32,7 +33,7 @@ DEFAULT_NOISE: Final[dict[str, float]] = {
     "before_measure_flip_probability": 0.05,
     "before_round_data_depolarization": 0.05,
 }
-CURRENT_ROOT: Final[Path] = Path("artifacts/current")
+CURRENT_ROOT: Final[Path] = Path(os.environ.get("CASCADE_SURFACE_OUTPUT_ROOT", "artifacts/current"))
 TRAINING_JSON_PATH: Final[Path] = CURRENT_ROOT / "metrics/training_metrics.json"
 TRAINING_CSV_PATH: Final[Path] = CURRENT_ROOT / "metrics/training_metrics.csv"
 CHECKPOINT_DIR: Final[Path] = CURRENT_ROOT / "checkpoints"
@@ -47,6 +48,7 @@ class ObservableTrainingConfig:
     hidden_dim: int = 8
     num_conv_layers: int = 1
     conv_kernel_size: int = 3
+    bottleneck_ratio: int = 4
     temporal_aggregation: str = "last"
     train_samples: int = 64
     validation_samples: int = 32
@@ -60,6 +62,7 @@ class ObservableTrainingConfig:
     task: str = TASK
     noise: dict[str, float] | None = None
     output_root: Path = CURRENT_ROOT
+    device: str = "cpu"
 
 
 def _repo_root() -> Path:
@@ -179,6 +182,7 @@ def build_observable_decoder(config: ObservableTrainingConfig, geometry: Any) ->
             hidden_dim=config.hidden_dim,
             num_conv_layers=config.num_conv_layers,
             conv_kernel_size=config.conv_kernel_size,
+            bottleneck_ratio=config.bottleneck_ratio,
             temporal_aggregation=config.temporal_aggregation,
         ),
     )
@@ -197,6 +201,10 @@ def _validate_config(config: ObservableTrainingConfig) -> None:
         raise ValueError("batch_size must be positive")
     if config.optimizer != "adamw":
         raise ValueError("only adamw optimizer is supported")
+    if config.bottleneck_ratio <= 0:
+        raise ValueError("bottleneck_ratio must be positive")
+    if config.hidden_dim % config.bottleneck_ratio != 0:
+        raise ValueError("hidden_dim must be divisible by bottleneck_ratio")
     if any(epoch < 1 or epoch > config.epochs for epoch in config.checkpoint_epochs):
         raise ValueError("checkpoint epochs must be within the training epoch range")
 
@@ -214,6 +222,7 @@ def _checkpoint_payload(
         "hidden_dim": config.hidden_dim,
         "num_conv_layers": config.num_conv_layers,
         "conv_kernel_size": config.conv_kernel_size,
+        "bottleneck_ratio": config.bottleneck_ratio,
         "temporal_aggregation": config.temporal_aggregation,
     }
     return make_minimal_checkpoint_payload(
@@ -306,6 +315,7 @@ def run_observable_decoder_training(
     rows: list[dict[str, Any]] = []
     checkpoints: list[dict[str, Any]] = []
     noise_config = dict(DEFAULT_NOISE if config.noise is None else config.noise)
+    device = torch.device(config.device)
     _emit(
         progress,
         (
@@ -334,7 +344,9 @@ def run_observable_decoder_training(
             task=config.task,
             noise=noise_config,
         )
-        model = build_observable_decoder(config, geometry)
+        train_x, train_y = train_x.to(device), train_y.to(device)
+        val_x, val_y = val_x.to(device), val_y.to(device)
+        model = build_observable_decoder(config, geometry).to(device)
         optimizer = torch.optim.AdamW(
             model.parameters(),
             lr=config.learning_rate,
@@ -347,7 +359,7 @@ def run_observable_decoder_training(
             permutation = torch.randperm(train_x.shape[0], generator=generator)
             batch_losses = []
             for start in range(0, train_x.shape[0], config.batch_size):
-                indices = permutation[start : start + config.batch_size]
+                indices = permutation[start : start + config.batch_size].to(device)
                 optimizer.zero_grad()
                 logits = model(train_x[indices])
                 loss = criterion(logits, train_y[indices])
@@ -448,18 +460,21 @@ def run_observable_decoder_training(
             "seed": config.seed,
             "task": config.task,
             "noise": noise_config,
+            "device": str(device),
         },
         "metrics": rows,
         "checkpoints": checkpoints,
         "paths": {
-            "training_json": str(TRAINING_JSON_PATH),
-            "training_csv": str(TRAINING_CSV_PATH),
+            "training_json": str(config.output_root / "metrics/training_metrics.json"),
+            "training_csv": str(config.output_root / "metrics/training_metrics.csv"),
         },
     }
     validate_training_metrics_artifact(artifact)
-    _write_json(TRAINING_JSON_PATH, artifact)
-    _write_csv(TRAINING_CSV_PATH, rows)
-    _emit(progress, f"train saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}")
+    training_json_path = config.output_root / "metrics/training_metrics.json"
+    training_csv_path = config.output_root / "metrics/training_metrics.csv"
+    _write_json(training_json_path, artifact)
+    _write_csv(training_csv_path, rows)
+    _emit(progress, f"train saved json={training_json_path} csv={training_csv_path}")
     return artifact
 
 

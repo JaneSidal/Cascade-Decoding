@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
+import copy
 import csv
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import io
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -21,6 +24,8 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 import torch  # noqa: E402
+import torch.distributed as dist  # noqa: E402
+from torch.nn.parallel import DistributedDataParallel  # noqa: E402
 
 from cascade_decoding.checkpoints.schema import make_minimal_checkpoint_payload  # noqa: E402
 from cascade_decoding.checkpoints.torch_io import (  # noqa: E402
@@ -39,18 +44,14 @@ from cascade_decoding.codes.bb import (  # noqa: E402
     make_bb144_code_geometry,
     split_bb_sample_batch,
 )
-from cascade_decoding.models.cascade_bb_decoder import (  # noqa: E402
+from cascade_decoding.models.bb.cascade_bb_decoder import (  # noqa: E402
     CascadeBBDecoder,
     CascadeBBDecoderConfig,
-)
-from cascade_decoding.models.cascade_bb_spacetime_decoder import (  # noqa: E402
-    CascadeBBSpacetimeDecoder,
-    CascadeBBSpacetimeDecoderConfig,
     make_bb_factorized_relation_metadata,
 )
 
 
-CURRENT_BB_ROOT = Path("artifacts/current_bb")
+CURRENT_BB_ROOT = Path(os.environ.get("CASCADE_BB_OUTPUT_ROOT", "artifacts/current_bb"))
 CHECKPOINT_DIR = CURRENT_BB_ROOT / "checkpoints"
 METRICS_DIR = CURRENT_BB_ROOT / "metrics"
 REPORT_DIR = CURRENT_BB_ROOT / "reports"
@@ -105,18 +106,80 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--hidden-dim", type=int, default=32)
     parser.add_argument("--num-message-passing-layers", type=int, default=2)
+    parser.add_argument("--bb-bottleneck-ratio", type=int, default=4)
+    parser.add_argument(
+        "--mup-base-hidden-dim",
+        type=int,
+        default=None,
+        help="Enable official MuP using this positive base width and a 2x delta width.",
+    )
+    parser.add_argument(
+        "--bb-convolution-backend",
+        choices=("pytorch", "triton"),
+        default="pytorch",
+    )
+    parser.add_argument(
+        "--compile-model",
+        action="store_true",
+        help="Compile the model with torch.compile before optional DDP wrapping.",
+    )
+    parser.add_argument(
+        "--compile-mode",
+        choices=("default", "reduce-overhead", "max-autotune"),
+        default="default",
+    )
     parser.add_argument(
         "--model-input",
-        choices=("tanner-graph", "raw-detector-mlp", "spacetime-factorized-conv"),
-        default="tanner-graph",
+        choices=("raw-detector-mlp", "spacetime-factorized-conv"),
+        default="spacetime-factorized-conv",
         help=(
-            "Use the current Tanner-graph decoder, a raw-detector-bit MLP baseline, "
-            "or the BB detector-history factorized convolution decoder."
+            "Use the BB detector-history factorized convolution decoder or a "
+            "raw-detector-bit MLP diagnostic baseline."
         ),
     )
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=0.001)
     parser.add_argument("--weight-decay", type=float, default=0.0001)
+    parser.add_argument(
+        "--mixed-precision",
+        choices=("none", "bf16"),
+        default="none",
+        help="Autocast model forward and loss computation to bfloat16 when requested.",
+    )
+    parser.add_argument(
+        "--lr-warmup-steps",
+        type=int,
+        default=0,
+        help="Linear learning-rate warmup optimizer steps. Zero disables warmup.",
+    )
+    parser.add_argument(
+        "--lr-cosine-decay-steps",
+        type=int,
+        default=0,
+        help="Cosine decay steps after warmup. Zero keeps the learning rate constant.",
+    )
+    parser.add_argument(
+        "--lr-min-ratio",
+        type=float,
+        default=0.1,
+        help="Final learning-rate ratio used by cosine decay.",
+    )
+    parser.add_argument(
+        "--stage1-profile",
+        action="store_true",
+        help="Validate the RFC-025 paper-aligned BB stage-1 configuration.",
+    )
+    parser.add_argument(
+        "--ema-decay",
+        type=float,
+        default=0.0,
+        help="EMA decay in [0,1). Zero disables EMA.",
+    )
+    parser.add_argument(
+        "--validate-with-ema",
+        action="store_true",
+        help="Use EMA weights for validation metrics and best-checkpoint selection.",
+    )
     parser.add_argument(
         "--loss-mode",
         choices=("bce", "bce-shot-softmax"),
@@ -246,6 +309,11 @@ def _parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--skip-training-validation",
+        action="store_true",
+        help="Disable all validation batch generation and validation forwards during step training.",
+    )
+    parser.add_argument(
         "--curriculum-initial-physical-error-rate",
         type=float,
         default=None,
@@ -270,6 +338,16 @@ def _parse_args() -> argparse.Namespace:
         help="Optional max gradient norm applied after backward().",
     )
     parser.add_argument(
+        "--gradient-accumulation-steps",
+        type=int,
+        default=1,
+        help=(
+            "Number of micro-batches accumulated before each optimizer step in "
+            "--training-steps mode. Effective global batch size is "
+            "--batch-size multiplied by this value."
+        ),
+    )
+    parser.add_argument(
         "--skip-bb-contract-checks",
         action="store_true",
         help="Disable lightweight BB geometry/metadata/batch contract checks during batch creation.",
@@ -291,12 +369,31 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--threshold-sweep-max", type=float, default=3.0)
     parser.add_argument("--threshold-sweep-steps", type=int, default=61)
     parser.add_argument("--seed", type=int, default=1780)
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Request deterministic PyTorch algorithms for reproducibility gates.",
+    )
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--ddp",
+        action="store_true",
+        help=(
+            "Enable single-node distributed training or eval-only execution under torchrun. "
+            "Global sample counts are divided evenly across ranks."
+        ),
+    )
+    parser.add_argument(
+        "--ddp-backend",
+        choices=("auto", "nccl", "gloo"),
+        default="auto",
+        help="DDP process-group backend. auto selects nccl for CUDA and gloo otherwise.",
+    )
     parser.add_argument(
         "--resume-from-checkpoint",
         type=Path,
         default=None,
-        help="Load BB model weights from an existing checkpoint before continuing training.",
+        help="Load BB model weights from an existing checkpoint.",
     )
     parser.add_argument(
         "--eval-only",
@@ -351,6 +448,157 @@ def _resolve_device(device: str) -> torch.device:
     return torch.device(normalized)
 
 
+@dataclass(frozen=True)
+class DistributedContext:
+    """Single-node process metadata for optional distributed execution."""
+
+    enabled: bool
+    rank: int
+    local_rank: int
+    world_size: int
+    device: torch.device
+    backend: str | None
+
+    @property
+    def is_main(self) -> bool:
+        return self.rank == 0
+
+
+def _initialize_distributed(args: argparse.Namespace) -> DistributedContext:
+    if not args.ddp:
+        return DistributedContext(
+            enabled=False,
+            rank=0,
+            local_rank=0,
+            world_size=1,
+            device=_resolve_device(args.device),
+            backend=None,
+        )
+    if args.generate_cache_only:
+        raise ValueError("--ddp cannot be combined with --generate-cache-only")
+    if not args.eval_only:
+        if args.training_steps is None:
+            raise ValueError("--ddp training is supported only with --training-steps")
+        if not args.skip_evaluation:
+            raise ValueError("--ddp training requires --skip-evaluation")
+    missing = tuple(name for name in ("RANK", "LOCAL_RANK", "WORLD_SIZE") if name not in os.environ)
+    if missing:
+        raise ValueError(f"--ddp must be launched with torchrun; missing environment: {missing}")
+    rank = int(os.environ["RANK"])
+    local_rank = int(os.environ["LOCAL_RANK"])
+    world_size = int(os.environ["WORLD_SIZE"])
+    if world_size <= 1:
+        raise ValueError("--ddp requires WORLD_SIZE greater than 1")
+    requested_device = str(args.device).strip().lower()
+    if requested_device not in ("auto", "cuda"):
+        raise ValueError("--ddp requires --device auto or --device cuda")
+    if not torch.cuda.is_available():
+        raise ValueError("--ddp requires CUDA for this BB execution path")
+    if local_rank < 0 or local_rank >= torch.cuda.device_count():
+        raise ValueError(
+            f"LOCAL_RANK {local_rank} is outside visible CUDA device count {torch.cuda.device_count()}"
+        )
+    torch.cuda.set_device(local_rank)
+    device = torch.device("cuda", local_rank)
+    backend = "nccl" if args.ddp_backend == "auto" else str(args.ddp_backend)
+    if backend != "nccl":
+        raise ValueError("CUDA BB DDP currently requires the nccl backend")
+    dist.init_process_group(backend=backend, init_method="env://", device_id=device)
+    return DistributedContext(
+        enabled=True,
+        rank=rank,
+        local_rank=local_rank,
+        world_size=world_size,
+        device=device,
+        backend=backend,
+    )
+
+
+def _destroy_distributed(context: DistributedContext | None) -> None:
+    if context is not None and context.enabled and dist.is_initialized():
+        dist.destroy_process_group()
+
+
+def _local_count(global_count: int, *, name: str, context: DistributedContext) -> int:
+    count = int(global_count)
+    if not context.enabled:
+        return count
+    if count % context.world_size != 0:
+        raise ValueError(
+            f"{name}={count} must be divisible by DDP world_size={context.world_size}"
+        )
+    local = count // context.world_size
+    if local <= 0:
+        raise ValueError(f"{name} must provide at least one sample per DDP rank")
+    return local
+
+
+def _distributed_mean(value: torch.Tensor, context: DistributedContext) -> torch.Tensor:
+    result = value.detach().clone()
+    if context.enabled:
+        dist.all_reduce(result, op=dist.ReduceOp.SUM)
+        result /= context.world_size
+    return result
+
+
+def _distributed_concat(value: torch.Tensor, context: DistributedContext) -> torch.Tensor:
+    detached = value.detach().contiguous()
+    if not context.enabled:
+        return detached
+    gathered = [torch.empty_like(detached) for _ in range(context.world_size)]
+    dist.all_gather(gathered, detached)
+    return torch.cat(gathered, dim=0)
+
+
+def _unwrap_model(model: torch.nn.Module) -> torch.nn.Module:
+    unwrapped = model
+    while True:
+        if isinstance(unwrapped, DistributedDataParallel):
+            unwrapped = unwrapped.module
+            continue
+        original = getattr(unwrapped, "_orig_mod", None)
+        if original is not None:
+            unwrapped = original
+            continue
+        return unwrapped
+
+
+def _autocast_context(args: argparse.Namespace, device: torch.device):
+    if args.mixed_precision == "none":
+        return nullcontext()
+    if args.mixed_precision != "bf16":
+        raise ValueError(f"unsupported mixed precision mode: {args.mixed_precision}")
+    return torch.autocast(device_type=device.type, dtype=torch.bfloat16)
+
+
+def _learning_rate_factor(args: argparse.Namespace, completed_steps: int) -> float:
+    """Return the LR multiplier for the next optimizer update."""
+
+    warmup_steps = int(args.lr_warmup_steps)
+    decay_steps = int(args.lr_cosine_decay_steps)
+    min_ratio = float(args.lr_min_ratio)
+    next_step = int(completed_steps) + 1
+    if warmup_steps > 0 and next_step <= warmup_steps:
+        return next_step / warmup_steps
+    if decay_steps <= 0:
+        return 1.0
+    decay_progress = min(1.0, max(0.0, (next_step - warmup_steps - 1) / decay_steps))
+    cosine = 0.5 * (1.0 + math.cos(math.pi * decay_progress))
+    return min_ratio + (1.0 - min_ratio) * cosine
+
+
+def _make_lr_scheduler(
+    optimizer: torch.optim.Optimizer,
+    args: argparse.Namespace,
+) -> torch.optim.lr_scheduler.LambdaLR | None:
+    if int(args.lr_warmup_steps) == 0 and int(args.lr_cosine_decay_steps) == 0:
+        return None
+    return torch.optim.lr_scheduler.LambdaLR(
+        optimizer,
+        lr_lambda=lambda completed_steps: _learning_rate_factor(args, completed_steps),
+    )
+
+
 def _noise_config(physical_error_rate: float) -> BBStimNoiseConfig:
     return BBStimNoiseConfig(
         after_clifford_depolarization=float(physical_error_rate),
@@ -403,6 +651,8 @@ TRAINING_CSV_COLUMNS = (
     "validation_loss",
     "batch_loss_mean",
     "optimizer_step_count",
+    "learning_rate",
+    "validation_weight_source",
     "train_accuracy",
     "validation_accuracy",
     "balanced_accuracy",
@@ -680,15 +930,6 @@ def _cache_tensors_for_model_input(
         keys = ("detector_history", "detector_mask", "logical_support_index", "gt_obs")
     elif model_input == "raw-detector-mlp":
         keys = ("raw_detector_bits", "gt_obs")
-    elif model_input == "tanner-graph":
-        keys = (
-            "check_features",
-            "data_features",
-            "edge_index",
-            "edge_basis",
-            "logical_support_index",
-            "gt_obs",
-        )
     else:
         raise ValueError(f"unsupported model_input: {model_input}")
     return {key: full[key] for key in keys}
@@ -731,6 +972,8 @@ class BBDiskSampleCache:
         batch_size: int,
         device: torch.device,
         generator: torch.Generator,
+        distributed_rank: int = 0,
+        distributed_world_size: int = 1,
     ) -> None:
         self.path = _cache_path(path)
         self.model_input = str(model_input)
@@ -739,6 +982,9 @@ class BBDiskSampleCache:
         self.batch_size = int(batch_size)
         self.device = device
         self.generator = generator
+        self.distributed_rank = int(distributed_rank)
+        self.distributed_world_size = int(distributed_world_size)
+        self.global_batch_size = self.batch_size * self.distributed_world_size
         self.manifest = self._load_manifest()
         self.shard_files = tuple(str(item["file"]) for item in self.manifest["shards"])
         self._shard_order = torch.empty(0, dtype=torch.long)
@@ -749,8 +995,10 @@ class BBDiskSampleCache:
         self.refresh_count = 0
         if self.batch_size <= 0:
             raise ValueError("cache batch_size must be positive")
-        if self.batch_size > int(self.manifest["shard_size"]):
-            raise ValueError("cache batch_size must be <= cache shard_size")
+        if not 0 <= self.distributed_rank < self.distributed_world_size:
+            raise ValueError("cache distributed rank must be within world size")
+        if self.global_batch_size > int(self.manifest["shard_size"]):
+            raise ValueError("cache global batch size must be <= cache shard size")
         if len(self.shard_files) <= 0:
             raise ValueError("sample cache has no shards")
 
@@ -800,7 +1048,7 @@ class BBDiskSampleCache:
                 raise ValueError(f"sample cache shard schema mismatch: {shard_path}")
             candidate_tensors = dict(shard["tensors"])
             candidate_shots = int(candidate_tensors["gt_obs"].shape[0])
-            if candidate_shots >= self.batch_size:
+            if candidate_shots >= self.global_batch_size:
                 tensors = candidate_tensors
                 shots = candidate_shots
                 break
@@ -819,16 +1067,18 @@ class BBDiskSampleCache:
         needs_shard = (
             self._current_batch is None
             or self._current_permutation is None
-            or self._current_cursor + self.batch_size > int(self._current_permutation.shape[0])
+            or self._current_cursor + self.global_batch_size > int(self._current_permutation.shape[0])
         )
         if needs_shard:
             self._load_next_shard()
         assert self._current_batch is not None
         assert self._current_permutation is not None
-        indices = self._current_permutation[
-            self._current_cursor : self._current_cursor + self.batch_size
+        global_indices = self._current_permutation[
+            self._current_cursor : self._current_cursor + self.global_batch_size
         ]
-        self._current_cursor += self.batch_size
+        local_start = self.distributed_rank * self.batch_size
+        indices = global_indices[local_start : local_start + self.batch_size]
+        self._current_cursor += self.global_batch_size
         return _dict_to_device(_slice_batch(self._current_batch, indices), self.device)
 
 
@@ -1030,15 +1280,7 @@ def _forward_model(
             detector_mask=batch["detector_mask"],
             logical_support_index=batch["logical_support_index"],
         )
-    if model_input != "tanner-graph":
-        raise ValueError(f"unsupported model_input: {model_input}")
-    return model(
-        check_features=batch["check_features"],
-        data_features=batch["data_features"],
-        edge_index=batch["edge_index"],
-        edge_basis=batch["edge_basis"],
-        logical_support_index=batch["logical_support_index"],
-    )
+    raise ValueError(f"unsupported model_input: {model_input}")
 
 
 def _make_batch(
@@ -1275,6 +1517,7 @@ def _make_metric_row(
     validation_loss: torch.Tensor,
     batch_loss_mean: float,
     optimizer_step_count: int,
+    learning_rate: float,
     train_logits: torch.Tensor,
     train_targets: torch.Tensor,
     validation_logits: torch.Tensor,
@@ -1299,6 +1542,7 @@ def _make_metric_row(
         "validation_loss": _round(float(validation_loss.detach().cpu())),
         "batch_loss_mean": _round(batch_loss_mean),
         "optimizer_step_count": optimizer_step_count,
+        "learning_rate": _round(learning_rate),
         "train_accuracy": train_metrics["accuracy"],
         "validation_accuracy": val_metrics["accuracy"],
         "balanced_accuracy": val_metrics["balanced_accuracy"],
@@ -1379,6 +1623,9 @@ def _model_from_config(
     hidden_dim: int,
     num_message_passing_layers: int,
     rounds: int,
+    bb_bottleneck_ratio: int = 4,
+    bb_convolution_backend: str = "pytorch",
+    parameterization: str = "standard",
 ) -> torch.nn.Module:
     geometry = make_bb144_code_geometry()
     if model_input == "raw-detector-mlp":
@@ -1389,32 +1636,78 @@ def _model_from_config(
             num_hidden_layers=num_message_passing_layers,
         )
     if model_input == "spacetime-factorized-conv":
-        return CascadeBBSpacetimeDecoder(
+        return CascadeBBDecoder(
             geometry=geometry,
             num_observables=geometry.num_obs,
-            config=CascadeBBSpacetimeDecoderConfig(
+            config=CascadeBBDecoderConfig(
                 hidden_dim=hidden_dim,
                 num_conv_layers=num_message_passing_layers,
+                bottleneck_ratio=bb_bottleneck_ratio,
+                convolution_backend=bb_convolution_backend,
+                parameterization=parameterization,
             ),
         )
-    if model_input != "tanner-graph":
-        raise ValueError(f"unsupported model_input: {model_input}")
-    return CascadeBBDecoder(
-        num_check_nodes=geometry.num_z_checks + geometry.num_x_checks,
-        num_data_nodes=geometry.num_data_qubits,
-        num_observables=geometry.num_obs,
-        config=CascadeBBDecoderConfig(
-            hidden_dim=hidden_dim,
-            num_message_passing_layers=num_message_passing_layers,
-        ),
+    raise ValueError(f"unsupported model_input: {model_input}")
+
+
+def _configure_mup_model(model: torch.nn.Module, *, args: argparse.Namespace) -> None:
+    """Attach official MuP base shapes and rescale freshly initialized parameters."""
+
+    if args.mup_base_hidden_dim is None:
+        return
+    _set_mup_base_shapes(
+        model,
+        model_input=args.model_input,
+        base_width=int(args.mup_base_hidden_dim),
+        num_message_passing_layers=args.num_message_passing_layers,
+        rounds=args.rounds,
+        bb_bottleneck_ratio=args.bb_bottleneck_ratio,
     )
+
+
+def _set_mup_base_shapes(
+    model: torch.nn.Module,
+    *,
+    model_input: str,
+    base_width: int,
+    num_message_passing_layers: int,
+    rounds: int,
+    bb_bottleneck_ratio: int,
+) -> None:
+    """Set MuP shapes for fresh construction or checkpoint reconstruction."""
+
+    try:
+        import mup
+    except ImportError as error:
+        raise RuntimeError(
+            "--mup-base-hidden-dim requires the optional 'mup' dependency"
+        ) from error
+    delta_width = 2 * base_width
+    base_model = _model_from_config(
+        model_input=model_input,
+        hidden_dim=base_width,
+        num_message_passing_layers=num_message_passing_layers,
+        rounds=rounds,
+        bb_bottleneck_ratio=bb_bottleneck_ratio,
+        bb_convolution_backend="pytorch",
+        parameterization="mup",
+    )
+    delta_model = _model_from_config(
+        model_input=model_input,
+        hidden_dim=delta_width,
+        num_message_passing_layers=num_message_passing_layers,
+        rounds=rounds,
+        bb_bottleneck_ratio=bb_bottleneck_ratio,
+        bb_convolution_backend="pytorch",
+        parameterization="mup",
+    )
+    mup.set_base_shapes(model, base_model, delta=delta_model)
 
 
 def _checkpoint_stem(model_input: str) -> str:
     return {
         "raw-detector-mlp": "bb144_raw_detector_mlp",
         "spacetime-factorized-conv": "bb144_spacetime_factorized_conv",
-        "tanner-graph": "bb144",
     }[model_input]
 
 
@@ -1439,7 +1732,15 @@ def _save_checkpoint(
     metric_snapshot: dict[str, Any],
     checkpoint_name: str | None = None,
     step: int | None = None,
+    weight_source: str = "raw",
+    optimizer: torch.optim.Optimizer | None = None,
+    lr_scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
+    ema_model: torch.nn.Module | None = None,
+    generator: torch.Generator | None = None,
 ) -> dict[str, Any]:
+    if weight_source not in ("raw", "ema"):
+        raise ValueError(f"unsupported checkpoint weight source: {weight_source}")
+    checkpoint_model = _unwrap_model(model)
     checkpoint_stem = _checkpoint_stem(args.model_input)
     run_tag = _checkpoint_run_tag(args)
     checkpoint_prefix = f"{checkpoint_stem}_{run_tag}"
@@ -1457,21 +1758,29 @@ def _save_checkpoint(
         git_commit=_git_head(),
         model_class={
             "raw-detector-mlp": "BBRawDetectorMLP",
-            "spacetime-factorized-conv": "CascadeBBSpacetimeDecoder",
-            "tanner-graph": "CascadeBBDecoder",
+            "spacetime-factorized-conv": "CascadeBBDecoder",
         }[args.model_input],
         model_config={
             "model_input": args.model_input,
             "hidden_dim": args.hidden_dim,
             "num_message_passing_layers": args.num_message_passing_layers,
             "rounds": args.rounds,
+            "bb_bottleneck_ratio": args.bb_bottleneck_ratio,
+            "bb_convolution_backend": args.bb_convolution_backend,
+            "parameterization": "mup" if args.mup_base_hidden_dim is not None else "standard",
+            "mup_base_hidden_dim": args.mup_base_hidden_dim,
+            "mup_delta_hidden_dim": None
+            if args.mup_base_hidden_dim is None
+            else 2 * int(args.mup_base_hidden_dim),
             "checkpoint_run_tag": run_tag,
             "bb_factorized_relation_metadata": relation_metadata,
             "raw_detector_feature_dim": _raw_detector_feature_dim(rounds=args.rounds)
             if args.model_input == "raw-detector-mlp"
             else None,
         },
-        model_state_dict={key: value.detach().cpu() for key, value in model.state_dict().items()},
+        model_state_dict={
+            key: value.detach().cpu() for key, value in checkpoint_model.state_dict().items()
+        },
         training_config={
             "training_mode": "step" if args.training_steps is not None else "epoch",
             "epochs": args.epochs,
@@ -1480,7 +1789,15 @@ def _save_checkpoint(
             "validation_samples": args.validation_samples,
             "batch_size": args.batch_size,
             "learning_rate": args.learning_rate,
+            "mixed_precision": args.mixed_precision,
+            "lr_warmup_steps": args.lr_warmup_steps,
+            "lr_cosine_decay_steps": args.lr_cosine_decay_steps,
+            "lr_min_ratio": args.lr_min_ratio,
+            "stage1_profile": bool(args.stage1_profile),
             "weight_decay": args.weight_decay,
+            "mup_base_hidden_dim": args.mup_base_hidden_dim,
+            "ema_decay": args.ema_decay,
+            "validate_with_ema": bool(args.validate_with_ema),
             "loss_mode": args.loss_mode,
             "shot_loss_weight": args.shot_loss_weight,
             "shot_loss_warmup_steps": args.shot_loss_warmup_steps,
@@ -1502,14 +1819,21 @@ def _save_checkpoint(
             else str(args.validation_cache_path),
             "validation_refresh_steps": args.validation_refresh_steps,
             "grad_clip_norm": args.grad_clip_norm,
+            "gradient_accumulation_steps": args.gradient_accumulation_steps,
+            "effective_global_batch_size": (
+                args.batch_size * args.gradient_accumulation_steps
+            ),
             "bb_contract_checks": not bool(args.skip_bb_contract_checks),
             "run_tag": args.run_tag,
             "resume_from_checkpoint": None
             if args.resume_from_checkpoint is None
             else str(args.resume_from_checkpoint),
+            "checkpoint_weight_source": weight_source,
             "cached_train_batch": bool(args.cached_train_batch),
             "fresh_train_samples": bool(args.fresh_train_samples),
             "save_best_checkpoint": bool(args.save_best_checkpoint),
+            "ddp": bool(args.ddp),
+            "ddp_world_size": int(os.environ.get("WORLD_SIZE", "1")) if args.ddp else 1,
         },
         geometry_config={
             "code_family": "bb",
@@ -1524,7 +1848,6 @@ def _save_checkpoint(
         },
         data_config={
             "input_format": args.model_input,
-            "graph_batch": args.model_input == "tanner-graph",
             "detector_history": args.model_input == "spacetime-factorized-conv",
             "detector_history_format": "B,T,check_basis,m,n",
             "check_basis_axis": ("Z", "X"),
@@ -1547,11 +1870,30 @@ def _save_checkpoint(
             "seed": args.seed,
             "epoch": epoch,
         },
-        notes="Diagnostic BB Tanner-graph checkpoint. No benchmark or paper-level claim.",
+        notes=(
+            f"Diagnostic BB Tanner-graph checkpoint using {weight_source} weights. "
+            "No benchmark or paper-level claim."
+        ),
     )
     payload["epoch"] = epoch
     if step is not None:
         payload["step"] = step
+    payload["metric_snapshot"] = dict(metric_snapshot)
+    if weight_source == "raw" and optimizer is not None:
+        payload["optimizer_state_dict"] = optimizer.state_dict()
+        payload["scheduler_state_dict"] = (
+            {} if lr_scheduler is None else lr_scheduler.state_dict()
+        )
+        if ema_model is not None:
+            payload["ema_model_state_dict"] = {
+                key: value.detach().cpu()
+                for key, value in _unwrap_model(ema_model).state_dict().items()
+            }
+        payload["rng_state_dict"] = {
+            "torch_cpu": torch.get_rng_state(),
+            "training_generator": None if generator is None else generator.get_state(),
+            "torch_cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+        }
     save_checkpoint_payload(payload, full_path)
     return {
         "epoch": epoch,
@@ -1562,18 +1904,35 @@ def _save_checkpoint(
         "validation_accuracy": metric_snapshot["validation_accuracy"],
         "balanced_accuracy": metric_snapshot["balanced_accuracy"],
         "observed_failure_rate": metric_snapshot.get("observed_failure_rate", ""),
+        "weight_source": weight_source,
     }
 
 
 def _load_checkpoint(path: Path, *, device: torch.device) -> tuple[dict[str, Any], torch.nn.Module]:
     payload = load_checkpoint_payload(_resolve(path))
     model_config = payload["model_config"]
+    parameterization = str(model_config.get("parameterization", "standard"))
     model = _model_from_config(
-        model_input=str(model_config.get("model_input", "tanner-graph")),
+        model_input=str(model_config.get("model_input", "spacetime-factorized-conv")),
         hidden_dim=int(model_config["hidden_dim"]),
         num_message_passing_layers=int(model_config["num_message_passing_layers"]),
         rounds=int(model_config.get("rounds", 3)),
+        bb_bottleneck_ratio=int(model_config.get("bb_bottleneck_ratio", 4)),
+        bb_convolution_backend=str(model_config.get("bb_convolution_backend", "pytorch")),
+        parameterization=parameterization,
     )
+    if parameterization == "mup":
+        base_width = model_config.get("mup_base_hidden_dim")
+        if base_width is None:
+            raise ValueError("MuP checkpoint is missing mup_base_hidden_dim")
+        _set_mup_base_shapes(
+            model,
+            model_input=str(model_config["model_input"]),
+            base_width=int(base_width),
+            num_message_passing_layers=int(model_config["num_message_passing_layers"]),
+            rounds=int(model_config.get("rounds", 3)),
+            bb_bottleneck_ratio=int(model_config.get("bb_bottleneck_ratio", 4)),
+        )
     model.load_state_dict(payload["model_state_dict"])
     model.to(device)
     model.eval()
@@ -1589,7 +1948,7 @@ def _load_resume_state(
 ) -> dict[str, Any]:
     payload = load_checkpoint_payload(_resolve(path))
     model_config = payload["model_config"]
-    checkpoint_model_input = str(model_config.get("model_input", "tanner-graph"))
+    checkpoint_model_input = str(model_config.get("model_input", "spacetime-factorized-conv"))
     if checkpoint_model_input != str(args.model_input):
         raise ValueError(
             "resume checkpoint model_input does not match current --model-input: "
@@ -1597,6 +1956,14 @@ def _load_resume_state(
         )
     checkpoint_hidden_dim = int(model_config["hidden_dim"])
     checkpoint_layers = int(model_config["num_message_passing_layers"])
+    checkpoint_parameterization = str(model_config.get("parameterization", "standard"))
+    requested_parameterization = "mup" if args.mup_base_hidden_dim is not None else "standard"
+    if checkpoint_parameterization != requested_parameterization:
+        raise ValueError("resume checkpoint parameterization does not match current MuP setting")
+    if checkpoint_parameterization == "mup" and int(
+        model_config.get("mup_base_hidden_dim", -1)
+    ) != int(args.mup_base_hidden_dim):
+        raise ValueError("resume checkpoint MuP base width does not match current setting")
     if checkpoint_hidden_dim != int(args.hidden_dim):
         raise ValueError(
             "resume checkpoint hidden_dim does not match current --hidden-dim: "
@@ -1625,7 +1992,87 @@ def _load_resume_state(
     return summary
 
 
-def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[str, Any]:
+def _restore_resume_training_state(
+    *,
+    path: Path,
+    optimizer: torch.optim.Optimizer,
+    lr_scheduler: torch.optim.lr_scheduler.LRScheduler | None,
+    ema_model: torch.nn.Module | None,
+) -> tuple[int, dict[str, Any]]:
+    """Restore optimizer, scheduler, EMA, and return the completed optimizer step."""
+
+    payload = load_checkpoint_payload(_resolve(path))
+    if "optimizer_state_dict" not in payload:
+        raise ValueError("resume checkpoint is missing optimizer_state_dict")
+    optimizer.load_state_dict(payload["optimizer_state_dict"])
+    scheduler_state = payload.get("scheduler_state_dict")
+    if lr_scheduler is not None:
+        if not scheduler_state:
+            raise ValueError("resume checkpoint is missing scheduler_state_dict")
+        lr_scheduler.load_state_dict(scheduler_state)
+    if ema_model is not None:
+        ema_state = payload.get("ema_model_state_dict")
+        if ema_state is None:
+            raise ValueError("resume checkpoint is missing ema_model_state_dict")
+        _unwrap_model(ema_model).load_state_dict(ema_state)
+    completed_step = payload.get("step")
+    if completed_step is None:
+        raise ValueError("step-mode resume checkpoint is missing step")
+    rng_state = payload.get("rng_state_dict")
+    if not isinstance(rng_state, dict):
+        raise ValueError("resume checkpoint is missing rng_state_dict")
+    torch.set_rng_state(rng_state["torch_cpu"])
+    if torch.cuda.is_available() and rng_state.get("torch_cuda"):
+        torch.cuda.set_rng_state_all(rng_state["torch_cuda"])
+    return int(completed_step), rng_state
+
+
+def _make_ema_model(model: torch.nn.Module, *, decay: float) -> torch.nn.Module | None:
+    if float(decay) <= 0:
+        return None
+    ema_model = copy.deepcopy(_unwrap_model(model))
+    source_parameters = dict(_unwrap_model(model).named_parameters())
+    for name, ema_parameter in ema_model.named_parameters():
+        source_parameter = source_parameters[name]
+        if hasattr(source_parameter, "infshape"):
+            ema_parameter.infshape = copy.deepcopy(source_parameter.infshape)
+    ema_model.eval()
+    for parameter in ema_model.parameters():
+        parameter.requires_grad_(False)
+    return ema_model
+
+
+@torch.no_grad()
+def _update_ema_model(
+    ema_model: torch.nn.Module,
+    model: torch.nn.Module,
+    *,
+    decay: float,
+) -> None:
+    source_state = _unwrap_model(model).state_dict()
+    ema_state = _unwrap_model(ema_model).state_dict()
+    for key, ema_value in ema_state.items():
+        source_value = source_state[key].detach()
+        if torch.is_floating_point(ema_value) or torch.is_complex(ema_value):
+            ema_value.mul_(float(decay)).add_(source_value, alpha=1.0 - float(decay))
+        else:
+            ema_value.copy_(source_value)
+
+
+def run_training(
+    args: argparse.Namespace,
+    *,
+    progress: ProgressLogger,
+    distributed: DistributedContext | None = None,
+) -> dict[str, Any]:
+    context = distributed or DistributedContext(
+        enabled=False,
+        rank=0,
+        local_rank=0,
+        world_size=1,
+        device=_resolve_device(args.device),
+        backend=None,
+    )
     if args.epochs <= 0:
         raise ValueError("epochs must be positive")
     if args.training_steps is not None and args.training_steps <= 0:
@@ -1634,6 +2081,37 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
         raise ValueError("validation_steps must be positive")
     if args.batch_size <= 0:
         raise ValueError("batch_size must be positive")
+    if args.gradient_accumulation_steps <= 0:
+        raise ValueError("gradient_accumulation_steps must be positive")
+    if args.mup_base_hidden_dim is not None:
+        if args.model_input != "spacetime-factorized-conv":
+            raise ValueError("MuP is currently supported only for spacetime-factorized-conv")
+        if int(args.mup_base_hidden_dim) <= 0:
+            raise ValueError("mup_base_hidden_dim must be positive")
+        if int(args.mup_base_hidden_dim) % int(args.bb_bottleneck_ratio) != 0:
+            raise ValueError("mup base width must be divisible by bb_bottleneck_ratio")
+        if (2 * int(args.mup_base_hidden_dim)) % int(args.bb_bottleneck_ratio) != 0:
+            raise ValueError("mup delta width must be divisible by bb_bottleneck_ratio")
+    if args.lr_warmup_steps < 0:
+        raise ValueError("lr_warmup_steps must be non-negative")
+    if args.lr_cosine_decay_steps < 0:
+        raise ValueError("lr_cosine_decay_steps must be non-negative")
+    if not 0.0 < float(args.lr_min_ratio) <= 1.0:
+        raise ValueError("lr_min_ratio must be in (0, 1]")
+    if args.training_steps is None and (
+        args.lr_warmup_steps != 0 or args.lr_cosine_decay_steps != 0
+    ):
+        raise ValueError("learning-rate scheduling is supported only with --training-steps")
+    if not 0.0 <= float(args.ema_decay) < 1.0:
+        raise ValueError("ema_decay must be in [0, 1)")
+    if args.validate_with_ema and float(args.ema_decay) <= 0:
+        raise ValueError("--validate-with-ema requires a positive --ema-decay")
+    if args.skip_training_validation and args.save_best_checkpoint:
+        raise ValueError("--skip-training-validation cannot be combined with --save-best-checkpoint")
+    if args.training_steps is None and args.gradient_accumulation_steps != 1:
+        raise ValueError("gradient accumulation is supported only with --training-steps")
+    if args.training_steps is None and float(args.ema_decay) > 0:
+        raise ValueError("EMA is supported only with --training-steps")
     if args.grad_clip_norm is not None and args.grad_clip_norm <= 0:
         raise ValueError("grad_clip_norm must be positive when provided")
     if args.shot_loss_weight < 0:
@@ -1652,20 +2130,59 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
         raise ValueError("sample cache paths are supported only with --training-steps mode")
     if args.train_cache_path is not None or args.validation_cache_path is not None:
         _validate_fixed_noise_cache_args(args)
-    device = _resolve_device(args.device)
+    if context.enabled and args.training_steps is None:
+        raise ValueError("DDP is supported only with --training-steps")
+    local_batch_size = _local_count(args.batch_size, name="batch_size", context=context)
+    local_validation_samples = (
+        0
+        if args.skip_training_validation
+        else _local_count(
+            args.validation_samples,
+            name="validation_samples",
+            context=context,
+        )
+    )
+    local_train_samples = (
+        _local_count(args.train_samples, name="train_samples", context=context)
+        if args.training_steps is None or args.cached_train_batch
+        else int(args.train_samples)
+    )
+    local_train_buffer_size = (
+        0
+        if int(args.train_sample_buffer_size) == 0
+        else _local_count(
+            args.train_sample_buffer_size,
+            name="train_sample_buffer_size",
+            context=context,
+        )
+    )
+    device = context.device
     data_context = _make_data_context()
     geometry = data_context.geometry
+    torch.manual_seed(int(args.seed))
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(int(args.seed))
+    if args.deterministic:
+        torch.use_deterministic_algorithms(True)
+        if torch.backends.cudnn.is_available():
+            torch.backends.cudnn.benchmark = False
+            torch.backends.cudnn.deterministic = True
     sampler_cache = BBCompiledSamplerCache(
         context=data_context,
         rounds=args.rounds,
-        seed=args.seed + 25000,
+        seed=args.seed + 25000 + context.rank * 1_000_000,
     )
     model = _model_from_config(
         model_input=args.model_input,
         hidden_dim=args.hidden_dim,
         num_message_passing_layers=args.num_message_passing_layers,
         rounds=args.rounds,
-    ).to(device)
+        bb_bottleneck_ratio=args.bb_bottleneck_ratio,
+        bb_convolution_backend=args.bb_convolution_backend,
+        parameterization="mup" if args.mup_base_hidden_dim is not None else "standard",
+    )
+    _configure_mup_model(model, args=args)
+    model = model.to(device)
     resume_summary = None
     if args.resume_from_checkpoint is not None:
         resume_summary = _load_resume_state(
@@ -1674,23 +2191,63 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             args=args,
             progress=progress,
         )
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=args.learning_rate,
-        weight_decay=args.weight_decay,
-    )
+    ema_model = _make_ema_model(model, decay=float(args.ema_decay))
+    if context.enabled:
+        if device.type == "cuda":
+            model = DistributedDataParallel(
+                model,
+                device_ids=[context.local_rank],
+                output_device=context.local_rank,
+            )
+        else:
+            model = DistributedDataParallel(model)
+    if args.compile_model:
+        model = torch.compile(model, backend="inductor", mode=args.compile_mode)
+    if args.mup_base_hidden_dim is not None:
+        import mup
+
+        optimizer = mup.MuAdamW(
+            model.parameters(),
+            lr=args.learning_rate,
+            weight_decay=args.weight_decay,
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            model.parameters(),
+            lr=args.learning_rate,
+            weight_decay=args.weight_decay,
+        )
+    lr_scheduler = _make_lr_scheduler(optimizer, args)
+    completed_resume_steps = 0
+    resume_rng_state: dict[str, Any] | None = None
+    if args.resume_from_checkpoint is not None:
+        completed_resume_steps, resume_rng_state = _restore_resume_training_state(
+            path=args.resume_from_checkpoint,
+            optimizer=optimizer,
+            lr_scheduler=lr_scheduler,
+            ema_model=ema_model,
+        )
+        if resume_summary is not None:
+            resume_summary["checkpoint_step"] = completed_resume_steps
     metrics: list[dict[str, Any]] = []
     checkpoints: list[dict[str, Any]] = []
     best_checkpoint: dict[str, Any] | None = None
     best_checkpoint_score: float | None = None
     cached_train_batch = None
     cached_val_batch = None
-    generator = torch.Generator(device="cpu").manual_seed(args.seed + 4242)
+    generator = torch.Generator(device="cpu").manual_seed(
+        args.seed + 4242 + context.rank * 1_000_000
+    )
+    if resume_rng_state is not None:
+        training_generator_state = resume_rng_state.get("training_generator")
+        if training_generator_state is None:
+            raise ValueError("resume checkpoint is missing training generator state")
+        generator.set_state(training_generator_state)
     if args.cached_train_batch:
         cached_train_batch = _to_device(
             _make_batch(
-                shots=args.train_samples,
-                seed=args.seed + 1,
+                shots=local_train_samples,
+                seed=args.seed + 1 + context.rank * 1_000_000,
                 rounds=args.rounds,
                 physical_error_rate=args.physical_error_rate,
                 data_context=data_context,
@@ -1701,8 +2258,8 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
         )
         cached_val_batch = _to_device(
             _make_batch(
-                shots=args.validation_samples,
-                seed=args.seed + 10001,
+                shots=local_validation_samples,
+                seed=args.seed + 10001 + context.rank * 1_000_000,
                 rounds=args.rounds,
                 physical_error_rate=args.physical_error_rate,
                 data_context=data_context,
@@ -1719,9 +2276,11 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                 model_input=args.model_input,
                 rounds=args.rounds,
                 physical_error_rate=args.physical_error_rate,
-                batch_size=args.batch_size,
+                batch_size=local_batch_size,
                 device=device,
-                generator=generator,
+                generator=torch.Generator(device="cpu").manual_seed(args.seed + 4242),
+                distributed_rank=context.rank,
+                distributed_world_size=context.world_size,
             )
             if args.train_cache_path is not None
             else None
@@ -1732,9 +2291,11 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                 model_input=args.model_input,
                 rounds=args.rounds,
                 physical_error_rate=args.physical_error_rate,
-                batch_size=args.validation_samples,
+                batch_size=local_validation_samples,
                 device=device,
                 generator=torch.Generator(device="cpu").manual_seed(args.seed + 5151),
+                distributed_rank=context.rank,
+                distributed_world_size=context.world_size,
             )
             if args.validation_cache_path is not None
             else None
@@ -1747,8 +2308,8 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             data_context=data_context,
             sampler_cache=sampler_cache,
             device=device,
-            buffer_size=args.train_sample_buffer_size,
-            batch_size=args.batch_size,
+            buffer_size=local_train_buffer_size,
+            batch_size=local_batch_size,
             rounds=args.rounds,
             generator=generator,
             check_contract=not args.skip_bb_contract_checks,
@@ -1763,56 +2324,152 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             (
                 "bb train start "
                 f"label={geometry.label} steps={args.training_steps} train_samples={args.train_samples} "
-                f"validation_samples={args.validation_samples} batch_size={args.batch_size} rounds={args.rounds} "
+                f"validation_samples={args.validation_samples} batch_size={args.batch_size} "
+                f"gradient_accumulation_steps={args.gradient_accumulation_steps} "
+                f"effective_global_batch_size={args.batch_size * args.gradient_accumulation_steps} "
+                f"ema_decay={args.ema_decay} validate_with_ema={args.validate_with_ema} "
+                f"mixed_precision={args.mixed_precision} lr_warmup_steps={args.lr_warmup_steps} "
+                f"lr_cosine_decay_steps={args.lr_cosine_decay_steps} lr_min_ratio={args.lr_min_ratio} "
+                f"rounds={args.rounds} "
                 f"device={device} model_input={args.model_input} cached_train_batch={args.cached_train_batch} "
                 f"fresh_train_samples={fresh_train_samples} train_sample_buffer_size={args.train_sample_buffer_size} "
                 f"train_cache_path={args.train_cache_path} validation_cache_path={args.validation_cache_path} "
                 f"validation_refresh_steps={args.validation_refresh_steps} resume_from_checkpoint={args.resume_from_checkpoint}"
+                f" ddp={context.enabled} rank={context.rank}/{context.world_size} "
+                f"local_batch_size={local_batch_size} local_validation_samples={local_validation_samples}"
             )
         )
-        for step in range(1, int(args.training_steps) + 1):
+        for step in range(completed_resume_steps + 1, int(args.training_steps) + 1):
             noise_p = _noise_p_for_step(args, step)
+            step_learning_rate = float(optimizer.param_groups[0]["lr"])
             effective_shot_loss_weight = _effective_shot_loss_weight(args, step)
-            if train_disk_cache is not None:
-                mini_batch = train_disk_cache.next_batch()
-            elif cached_train_batch is None:
-                mini_batch = step_buffer.next_batch(noise_p=noise_p)
-            else:
-                pool_size = int(cached_train_batch["gt_obs"].shape[0])
-                indices = torch.randint(
-                    low=0,
-                    high=pool_size,
-                    size=(args.batch_size,),
-                    generator=generator,
-                    device="cpu",
-                ).to(device)
-                mini_batch = _slice_batch(cached_train_batch, indices)
-
-            model.train()
-            optimizer.zero_grad(set_to_none=True)
-            mini_logits = _forward_model(
-                model,
-                mini_batch,
-                model_input=args.model_input,
-            )
-            mini_loss = _training_loss(
-                mini_logits,
-                mini_batch["gt_obs"],
-                loss_mode=args.loss_mode,
-                shot_loss_weight=effective_shot_loss_weight,
-                normalize_shot_loss=args.normalize_shot_loss,
-            )
-            mini_loss.backward()
-            if args.grad_clip_norm is not None:
-                torch.nn.utils.clip_grad_norm_(model.parameters(), float(args.grad_clip_norm))
-            optimizer.step()
-
-            should_validate = (
+            should_validate = not args.skip_training_validation and (
                 step == 1
                 or step == int(args.training_steps)
                 or step % int(args.validation_steps) == 0
                 or step in checkpoint_steps
             )
+            model.train()
+            optimizer.zero_grad(set_to_none=True)
+            metric_batches: list[dict[str, torch.Tensor]] = []
+            accumulated_loss = torch.zeros((), device=device)
+            accumulation_steps = int(args.gradient_accumulation_steps)
+            for accumulation_index in range(accumulation_steps):
+                if train_disk_cache is not None:
+                    mini_batch = train_disk_cache.next_batch()
+                elif cached_train_batch is None:
+                    mini_batch = step_buffer.next_batch(noise_p=noise_p)
+                else:
+                    pool_size = int(cached_train_batch["gt_obs"].shape[0])
+                    indices = torch.randint(
+                        low=0,
+                        high=pool_size,
+                        size=(local_batch_size,),
+                        generator=generator,
+                        device="cpu",
+                    ).to(device)
+                    mini_batch = _slice_batch(cached_train_batch, indices)
+                if should_validate:
+                    metric_batches.append(mini_batch)
+                sync_context = (
+                    model.no_sync()
+                    if context.enabled and accumulation_index < accumulation_steps - 1
+                    else nullcontext()
+                )
+                with sync_context:
+                    with _autocast_context(args, device):
+                        mini_logits = _forward_model(
+                            model,
+                            mini_batch,
+                            model_input=args.model_input,
+                        )
+                        mini_loss = _training_loss(
+                            mini_logits,
+                            mini_batch["gt_obs"],
+                            loss_mode=args.loss_mode,
+                            shot_loss_weight=effective_shot_loss_weight,
+                            normalize_shot_loss=args.normalize_shot_loss,
+                        )
+                    (mini_loss / accumulation_steps).backward()
+                accumulated_loss += mini_loss.detach() / accumulation_steps
+            if args.grad_clip_norm is not None:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), float(args.grad_clip_norm))
+            optimizer.step()
+            if lr_scheduler is not None:
+                lr_scheduler.step()
+            if ema_model is not None:
+                _update_ema_model(
+                    ema_model,
+                    model,
+                    decay=float(args.ema_decay),
+                )
+            if args.skip_training_validation:
+                should_report = (
+                    step == 1
+                    or step == int(args.training_steps)
+                    or step in checkpoint_steps
+                )
+                if not should_report:
+                    continue
+                global_batch_loss = _distributed_mean(accumulated_loss, context)
+                row = {column: "" for column in TRAINING_CSV_COLUMNS}
+                row.update(
+                    {
+                        "training_mode": "step",
+                        "step": step,
+                        "epoch": "",
+                        "label": geometry.label,
+                        "rounds": args.rounds,
+                        "noise_p": _round(noise_p),
+                        "samples_seen": step * args.batch_size * args.gradient_accumulation_steps,
+                        "train_loss": _round(float(global_batch_loss.cpu())),
+                        "batch_loss_mean": _round(float(global_batch_loss.cpu())),
+                        "optimizer_step_count": step,
+                        "learning_rate": _round(step_learning_rate),
+                        "validation_weight_source": "disabled",
+                    }
+                )
+                if step in checkpoint_steps and context.is_main:
+                    checkpoint_name = (
+                        f"{_checkpoint_stem(args.model_input)}_"
+                        f"{_checkpoint_run_tag(args)}_step_{step:06d}"
+                    )
+                    checkpoint = _save_checkpoint(
+                        model=model,
+                        optimizer=optimizer,
+                        lr_scheduler=lr_scheduler,
+                        ema_model=ema_model,
+                        generator=generator,
+                        epoch=step,
+                        step=step,
+                        args=args,
+                        metric_snapshot=row,
+                        checkpoint_name=checkpoint_name,
+                    )
+                    if ema_model is not None:
+                        ema_checkpoint = _save_checkpoint(
+                            model=ema_model,
+                            epoch=step,
+                            step=step,
+                            args=args,
+                            metric_snapshot=row,
+                            checkpoint_name=f"{checkpoint_name}_ema",
+                            weight_source="ema",
+                        )
+                        checkpoint["ema_checkpoint_path"] = ema_checkpoint["checkpoint_path"]
+                    checkpoints.append(checkpoint)
+                    row["checkpoint_path"] = checkpoint["checkpoint_path"]
+                    progress(f"bb checkpoint saved step={step} path={checkpoint['checkpoint_path']}")
+                if context.is_main:
+                    metrics.append(row)
+                    progress(
+                        f"bb train step step={step}/{args.training_steps} "
+                        f"noise_p={row['noise_p']} batch_loss_mean={row['batch_loss_mean']} "
+                        f"optimizer_steps={step} learning_rate={row['learning_rate']} validation=disabled"
+                    )
+                if context.enabled:
+                    dist.barrier()
+                continue
             if not should_validate:
                 continue
 
@@ -1851,8 +2508,8 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                 if needs_val_refresh:
                     val_batch = _to_device(
                         _make_batch(
-                            shots=args.validation_samples,
-                            seed=args.seed + 10000 + step,
+                            shots=local_validation_samples,
+                            seed=args.seed + 10000 + step + context.rank * 1_000_000,
                             rounds=args.rounds,
                             physical_error_rate=noise_p,
                             data_context=data_context,
@@ -1869,32 +2526,52 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                     }
             else:
                 val_batch = cached_val_batch
-            model.eval()
+            validation_model = ema_model if args.validate_with_ema else model
+            assert validation_model is not None
+            validation_model.eval()
             with torch.no_grad():
-                train_logits = _forward_model(
-                    model,
-                    mini_batch,
-                    model_input=args.model_input,
-                )
-                train_loss = _training_loss(
-                    train_logits,
-                    mini_batch["gt_obs"],
-                    loss_mode=args.loss_mode,
-                    shot_loss_weight=effective_shot_loss_weight,
-                    normalize_shot_loss=args.normalize_shot_loss,
-                )
-                val_logits = _forward_model(
-                    model,
-                    val_batch,
-                    model_input=args.model_input,
-                )
-                validation_loss = _training_loss(
-                    val_logits,
-                    val_batch["gt_obs"],
-                    loss_mode=args.loss_mode,
-                    shot_loss_weight=effective_shot_loss_weight,
-                    normalize_shot_loss=args.normalize_shot_loss,
-                )
+                with _autocast_context(args, device):
+                    train_logits = torch.cat(
+                        [
+                            _forward_model(
+                                validation_model,
+                                metric_batch,
+                                model_input=args.model_input,
+                            )
+                            for metric_batch in metric_batches
+                        ],
+                        dim=0,
+                    )
+                    train_targets = torch.cat(
+                        [metric_batch["gt_obs"] for metric_batch in metric_batches],
+                        dim=0,
+                    )
+                    train_loss = _training_loss(
+                        train_logits,
+                        train_targets,
+                        loss_mode=args.loss_mode,
+                        shot_loss_weight=effective_shot_loss_weight,
+                        normalize_shot_loss=args.normalize_shot_loss,
+                    )
+                    val_logits = _forward_model(
+                        validation_model,
+                        val_batch,
+                        model_input=args.model_input,
+                    )
+                    validation_loss = _training_loss(
+                        val_logits,
+                        val_batch["gt_obs"],
+                        loss_mode=args.loss_mode,
+                        shot_loss_weight=effective_shot_loss_weight,
+                        normalize_shot_loss=args.normalize_shot_loss,
+                    )
+            global_train_loss = _distributed_mean(train_loss, context)
+            global_validation_loss = _distributed_mean(validation_loss, context)
+            global_batch_loss = _distributed_mean(accumulated_loss, context)
+            global_train_logits = _distributed_concat(train_logits, context)
+            global_train_targets = _distributed_concat(train_targets, context)
+            global_val_logits = _distributed_concat(val_logits, context)
+            global_val_targets = _distributed_concat(val_batch["gt_obs"], context)
             row = _make_metric_row(
                 training_mode="step",
                 step=step,
@@ -1902,88 +2579,139 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                 geometry_label=geometry.label,
                 rounds=args.rounds,
                 noise_p=noise_p,
-                samples_seen=step * args.batch_size,
-                train_loss=train_loss,
-                validation_loss=validation_loss,
-                batch_loss_mean=float(mini_loss.detach().cpu()),
+                samples_seen=step * args.batch_size * args.gradient_accumulation_steps,
+                train_loss=global_train_loss,
+                validation_loss=global_validation_loss,
+                batch_loss_mean=float(global_batch_loss.cpu()),
                 optimizer_step_count=step,
-                train_logits=train_logits,
-                train_targets=mini_batch["gt_obs"],
-                validation_logits=val_logits,
-                validation_targets=val_batch["gt_obs"],
+                learning_rate=step_learning_rate,
+                train_logits=global_train_logits,
+                train_targets=global_train_targets,
+                validation_logits=global_val_logits,
+                validation_targets=global_val_targets,
                 threshold=args.threshold,
             )
-            if step in checkpoint_steps:
-                checkpoint = _save_checkpoint(
-                    model=model,
-                    epoch=step,
-                    step=step,
-                    args=args,
-                    metric_snapshot=row,
-                    checkpoint_name=(
-                        f"{_checkpoint_stem(args.model_input)}_"
-                        f"{_checkpoint_run_tag(args)}_step_{step:06d}"
-                    ),
-                )
-                checkpoints.append(checkpoint)
-                row["checkpoint_path"] = checkpoint["checkpoint_path"]
-                progress(f"bb checkpoint saved step={step} path={checkpoint['checkpoint_path']}")
-            else:
-                row["checkpoint_path"] = ""
+            row["validation_weight_source"] = "ema" if args.validate_with_ema else "raw"
             checkpoint_score = _checkpoint_score(row, args.best_checkpoint_metric)
-            if args.save_best_checkpoint and _checkpoint_is_better(
+            is_new_best = args.save_best_checkpoint and _checkpoint_is_better(
                 candidate=checkpoint_score,
                 best=best_checkpoint_score,
                 metric=args.best_checkpoint_metric,
-            ):
+            )
+            if is_new_best:
                 best_checkpoint_score = checkpoint_score
-                best_checkpoint = _save_checkpoint(
-                    model=model,
-                    epoch=step,
-                    step=step,
-                    args=args,
-                    metric_snapshot=row,
-                    checkpoint_name=(
-                        f"{_checkpoint_stem(args.model_input)}_"
-                        f"{_checkpoint_run_tag(args)}_best_validation"
-                    ),
+
+            checkpoint: dict[str, Any] | None = None
+            if step in checkpoint_steps:
+                checkpoint_name = (
+                    f"{_checkpoint_stem(args.model_input)}_"
+                    f"{_checkpoint_run_tag(args)}_step_{step:06d}"
                 )
-                row["best_checkpoint_path"] = best_checkpoint["checkpoint_path"]
+                if context.is_main:
+                    checkpoint = _save_checkpoint(
+                        model=model,
+                        optimizer=optimizer,
+                        lr_scheduler=lr_scheduler,
+                        ema_model=ema_model,
+                        generator=generator,
+                        epoch=step,
+                        step=step,
+                        args=args,
+                        metric_snapshot=row,
+                        checkpoint_name=checkpoint_name,
+                    )
+                    if ema_model is not None:
+                        ema_checkpoint = _save_checkpoint(
+                            model=ema_model,
+                            epoch=step,
+                            step=step,
+                            args=args,
+                            metric_snapshot=row,
+                            checkpoint_name=f"{checkpoint_name}_ema",
+                            weight_source="ema",
+                        )
+                        checkpoint["ema_checkpoint_path"] = ema_checkpoint["checkpoint_path"]
+                    checkpoints.append(checkpoint)
+                    row["checkpoint_path"] = checkpoint["checkpoint_path"]
+                    progress(
+                        f"bb checkpoint saved step={step} path={checkpoint['checkpoint_path']}"
+                    )
+            elif context.is_main:
+                row["checkpoint_path"] = ""
+
+            if is_new_best:
+                best_checkpoint_name = (
+                    f"{_checkpoint_stem(args.model_input)}_"
+                    f"{_checkpoint_run_tag(args)}_best_validation"
+                )
+                if context.is_main:
+                    best_checkpoint = _save_checkpoint(
+                        model=model,
+                        optimizer=optimizer,
+                        lr_scheduler=lr_scheduler,
+                        ema_model=ema_model,
+                        generator=generator,
+                        epoch=step,
+                        step=step,
+                        args=args,
+                        metric_snapshot=row,
+                        checkpoint_name=best_checkpoint_name,
+                    )
+                    if ema_model is not None:
+                        best_ema_checkpoint = _save_checkpoint(
+                            model=ema_model,
+                            epoch=step,
+                            step=step,
+                            args=args,
+                            metric_snapshot=row,
+                            checkpoint_name=f"{best_checkpoint_name}_ema",
+                            weight_source="ema",
+                        )
+                        best_checkpoint["ema_checkpoint_path"] = best_ema_checkpoint[
+                            "checkpoint_path"
+                        ]
+                    row["best_checkpoint_path"] = best_checkpoint["checkpoint_path"]
+                    progress(
+                        (
+                            "bb best checkpoint saved "
+                            f"step={step} path={best_checkpoint['checkpoint_path']} "
+                            f"best_metric={args.best_checkpoint_metric} "
+                            f"best_score={checkpoint_score} "
+                            f"validation_loss={best_checkpoint['validation_loss']} "
+                            f"balanced_accuracy={best_checkpoint['balanced_accuracy']} "
+                            f"observed_failure_rate={best_checkpoint.get('observed_failure_rate', '')}"
+                        )
+                    )
+            elif context.is_main:
+                row["best_checkpoint_path"] = ""
+
+            if context.is_main:
+                metrics.append(row)
                 progress(
                     (
-                        "bb best checkpoint saved "
-                        f"step={step} path={best_checkpoint['checkpoint_path']} "
-                        f"best_metric={args.best_checkpoint_metric} "
-                        f"best_score={checkpoint_score} "
-                        f"validation_loss={best_checkpoint['validation_loss']} "
-                        f"balanced_accuracy={best_checkpoint['balanced_accuracy']} "
-                        f"observed_failure_rate={best_checkpoint.get('observed_failure_rate', '')}"
+                        f"bb train step step={step}/{args.training_steps} "
+                        f"noise_p={row['noise_p']} "
+                        f"train_loss={row['train_loss']} validation_loss={row['validation_loss']} "
+                        f"batch_loss_mean={row['batch_loss_mean']} optimizer_steps={row['optimizer_step_count']} "
+                        f"learning_rate={row['learning_rate']} "
+                        f"train_accuracy={row['train_accuracy']} validation_accuracy={row['validation_accuracy']} "
+                        f"balanced_accuracy={row['balanced_accuracy']} "
+                        f"observed_failure_rate={row['observed_failure_rate']} "
+                        f"train_target_positive_rate={row['train_target_positive_rate']} "
+                        f"train_predicted_positive_rate={row['train_predicted_positive_rate']} "
+                        f"validation_target_positive_rate={row['validation_target_positive_rate']} "
+                        f"validation_predicted_positive_rate={row['validation_predicted_positive_rate']} "
+                        f"validation_logit_std={row['validation_logit_std']} "
+                        f"effective_shot_loss_weight={_round(effective_shot_loss_weight)} "
+                        f"sample_buffer_refreshes={step_buffer.refresh_count} "
+                        f"train_cache_refreshes={0 if train_disk_cache is None else train_disk_cache.refresh_count} "
+                        f"validation_cache_refreshes={0 if validation_disk_cache is None else validation_disk_cache.refresh_count} "
+                        f"validation_refreshes={validation_cache['refresh_count']} "
+                        f"compiled_sampler_count={sampler_cache.cached_noise_count}"
                     )
                 )
-            else:
-                row["best_checkpoint_path"] = ""
-            metrics.append(row)
-            progress(
-                (
-                    f"bb train step step={step}/{args.training_steps} noise_p={row['noise_p']} "
-                    f"train_loss={row['train_loss']} validation_loss={row['validation_loss']} "
-                    f"batch_loss_mean={row['batch_loss_mean']} optimizer_steps={row['optimizer_step_count']} "
-                    f"train_accuracy={row['train_accuracy']} validation_accuracy={row['validation_accuracy']} "
-                    f"balanced_accuracy={row['balanced_accuracy']} "
-                    f"observed_failure_rate={row['observed_failure_rate']} "
-                    f"train_target_positive_rate={row['train_target_positive_rate']} "
-                    f"train_predicted_positive_rate={row['train_predicted_positive_rate']} "
-                    f"validation_target_positive_rate={row['validation_target_positive_rate']} "
-                    f"validation_predicted_positive_rate={row['validation_predicted_positive_rate']} "
-                    f"validation_logit_std={row['validation_logit_std']} "
-                    f"effective_shot_loss_weight={_round(effective_shot_loss_weight)} "
-                    f"sample_buffer_refreshes={step_buffer.refresh_count} "
-                    f"train_cache_refreshes={0 if train_disk_cache is None else train_disk_cache.refresh_count} "
-                    f"validation_cache_refreshes={0 if validation_disk_cache is None else validation_disk_cache.refresh_count} "
-                    f"validation_refreshes={validation_cache['refresh_count']} "
-                    f"compiled_sampler_count={sampler_cache.cached_noise_count}"
-                )
-            )
+            if context.enabled:
+                dist.barrier()
         artifact = {
             "schema_version": "bb_tanner_training_metrics_v0",
             "pipeline": "bb_tanner_graph_decoder",
@@ -1994,7 +2722,22 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             "benchmark_claim": False,
             "baseline_comparison_claim": False,
             "general_ler_claim": False,
-        "config": {
+            "distributed": {
+                "enabled": context.enabled,
+                "backend": context.backend,
+                "world_size": context.world_size,
+                "global_batch_size": int(args.batch_size),
+                "local_batch_size": local_batch_size,
+                "gradient_accumulation_steps": int(args.gradient_accumulation_steps),
+                "effective_global_batch_size": int(
+                    args.batch_size * args.gradient_accumulation_steps
+                ),
+                "global_validation_samples": int(args.validation_samples),
+                "local_validation_samples": local_validation_samples,
+                "global_train_sample_buffer_size": int(args.train_sample_buffer_size),
+                "local_train_sample_buffer_size": local_train_buffer_size,
+            },
+            "config": {
                 **_args_config(args),
                 "resume_from_checkpoint": None
                 if args.resume_from_checkpoint is None
@@ -2009,13 +2752,16 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
                 "training_csv": str(TRAINING_CSV_PATH),
             },
         }
-        _write_json(TRAINING_JSON_PATH, artifact)
-        _write_csv(
-            TRAINING_CSV_PATH,
-            metrics,
-            TRAINING_CSV_COLUMNS,
-        )
-        progress(f"bb train saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}")
+        if context.is_main:
+            _write_json(TRAINING_JSON_PATH, artifact)
+            _write_csv(
+                TRAINING_CSV_PATH,
+                metrics,
+                TRAINING_CSV_COLUMNS,
+            )
+            progress(f"bb train saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}")
+        if context.enabled:
+            dist.barrier()
         return artifact
 
     progress(
@@ -2056,18 +2802,19 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             indices = permutation[start : start + args.batch_size].to(device)
             mini_batch = _slice_batch(train_batch, indices)
             optimizer.zero_grad(set_to_none=True)
-            mini_logits = _forward_model(
-                model,
-                mini_batch,
-                model_input=args.model_input,
-            )
-            mini_loss = _training_loss(
-                mini_logits,
-                mini_batch["gt_obs"],
-                loss_mode=args.loss_mode,
-                shot_loss_weight=effective_shot_loss_weight,
-                normalize_shot_loss=args.normalize_shot_loss,
-            )
+            with _autocast_context(args, device):
+                mini_logits = _forward_model(
+                    model,
+                    mini_batch,
+                    model_input=args.model_input,
+                )
+                mini_loss = _training_loss(
+                    mini_logits,
+                    mini_batch["gt_obs"],
+                    loss_mode=args.loss_mode,
+                    shot_loss_weight=effective_shot_loss_weight,
+                    normalize_shot_loss=args.normalize_shot_loss,
+                )
             mini_loss.backward()
             optimizer.step()
             optimizer_step_count += 1
@@ -2090,30 +2837,31 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             val_batch = cached_val_batch
         model.eval()
         with torch.no_grad():
-            train_logits = _forward_model(
-                model,
-                train_batch,
-                model_input=args.model_input,
-            )
-            train_loss = _training_loss(
-                train_logits,
-                train_batch["gt_obs"],
-                loss_mode=args.loss_mode,
-                shot_loss_weight=effective_shot_loss_weight,
-                normalize_shot_loss=args.normalize_shot_loss,
-            )
-            val_logits = _forward_model(
-                model,
-                val_batch,
-                model_input=args.model_input,
-            )
-            validation_loss = _training_loss(
-                val_logits,
-                val_batch["gt_obs"],
-                loss_mode=args.loss_mode,
-                shot_loss_weight=effective_shot_loss_weight,
-                normalize_shot_loss=args.normalize_shot_loss,
-            )
+            with _autocast_context(args, device):
+                train_logits = _forward_model(
+                    model,
+                    train_batch,
+                    model_input=args.model_input,
+                )
+                train_loss = _training_loss(
+                    train_logits,
+                    train_batch["gt_obs"],
+                    loss_mode=args.loss_mode,
+                    shot_loss_weight=effective_shot_loss_weight,
+                    normalize_shot_loss=args.normalize_shot_loss,
+                )
+                val_logits = _forward_model(
+                    model,
+                    val_batch,
+                    model_input=args.model_input,
+                )
+                validation_loss = _training_loss(
+                    val_logits,
+                    val_batch["gt_obs"],
+                    loss_mode=args.loss_mode,
+                    shot_loss_weight=effective_shot_loss_weight,
+                    normalize_shot_loss=args.normalize_shot_loss,
+                )
         train_metrics = _binary_metrics(train_logits.detach(), train_batch["gt_obs"], threshold=args.threshold)
         val_metrics = _binary_metrics(val_logits, val_batch["gt_obs"], threshold=args.threshold)
         train_failure = _failure_metrics(train_logits.detach(), train_batch["gt_obs"], threshold=args.threshold)
@@ -2132,6 +2880,8 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             "validation_loss": _round(float(validation_loss.detach().cpu())),
             "batch_loss_mean": _round(sum(batch_losses) / len(batch_losses)),
             "optimizer_step_count": optimizer_step_count,
+            "learning_rate": _round(float(optimizer.param_groups[0]["lr"])),
+            "validation_weight_source": "raw",
             "train_accuracy": train_metrics["accuracy"],
             "validation_accuracy": val_metrics["accuracy"],
             "balanced_accuracy": val_metrics["balanced_accuracy"],
@@ -2163,6 +2913,10 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
         if epoch in set(args.checkpoint_epochs):
             checkpoint = _save_checkpoint(
                 model=model,
+                optimizer=optimizer,
+                lr_scheduler=lr_scheduler,
+                ema_model=ema_model,
+                generator=generator,
                 epoch=epoch,
                 args=args,
                 metric_snapshot=row,
@@ -2181,6 +2935,10 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
             best_checkpoint_score = checkpoint_score
             best_checkpoint = _save_checkpoint(
                 model=model,
+                optimizer=optimizer,
+                lr_scheduler=lr_scheduler,
+                ema_model=ema_model,
+                generator=generator,
                 epoch=epoch,
                 args=args,
                 metric_snapshot=row,
@@ -2255,13 +3013,30 @@ def run_training(args: argparse.Namespace, *, progress: ProgressLogger) -> dict[
     return artifact
 
 
-def run_evaluation(args: argparse.Namespace, training_artifact: dict[str, Any], *, progress: ProgressLogger) -> dict[str, Any]:
-    device = _resolve_device(args.device)
+def run_evaluation(
+    args: argparse.Namespace,
+    training_artifact: dict[str, Any],
+    *,
+    progress: ProgressLogger,
+    distributed: DistributedContext | None = None,
+) -> dict[str, Any]:
+    context = distributed or DistributedContext(
+        enabled=False,
+        rank=0,
+        local_rank=0,
+        world_size=1,
+        device=_resolve_device(args.device),
+        backend=None,
+    )
+    device = context.device
     data_context = _make_data_context()
+    local_ler_samples = _local_count(args.ler_samples, name="ler_samples", context=context)
+    sampler_seed_stride = 1_000_003
+    rank_sampler_seed = args.seed + 35000 + context.rank * sampler_seed_stride
     sampler_cache = BBCompiledSamplerCache(
         context=data_context,
         rounds=args.rounds,
-        seed=args.seed + 35000,
+        seed=rank_sampler_seed,
     )
     sweep_thresholds = _threshold_sweep_values(args) if args.threshold_sweep else ()
     rows: list[dict[str, Any]] = []
@@ -2274,33 +3049,45 @@ def run_evaluation(args: argparse.Namespace, training_artifact: dict[str, Any], 
     progress(
         (
             f"bb eval start checkpoints={len(checkpoint_specs)} "
-            f"samples={args.ler_samples} threshold={args.threshold} device={device}"
+            f"samples={args.ler_samples} local_samples={local_ler_samples} "
+            f"threshold={args.threshold} device={device} "
+            f"ddp={context.enabled} rank={context.rank}/{context.world_size}"
         )
+    )
+    eval_batch_seed = args.seed + 7000
+    rank_eval_batch_seed = eval_batch_seed + context.rank * sampler_seed_stride
+    eval_batch = _to_device(
+        _make_batch(
+            shots=local_ler_samples,
+            seed=rank_eval_batch_seed,
+            rounds=args.rounds,
+            physical_error_rate=args.physical_error_rate,
+            data_context=data_context,
+            sampler_cache=sampler_cache,
+            check_contract=not args.skip_bb_contract_checks,
+        ),
+        device,
     )
     for checkpoint in checkpoint_specs:
         payload, model = _load_checkpoint(Path(str(checkpoint["checkpoint_path"])), device=device)
-        eval_batch = _to_device(
-            _make_batch(
-                shots=args.ler_samples,
-                seed=args.seed + 7000 + int(checkpoint["epoch"]),
-                rounds=int(payload["geometry_config"]["rounds"]),
-                physical_error_rate=args.physical_error_rate,
-                data_context=data_context,
-                sampler_cache=sampler_cache,
-                check_contract=not args.skip_bb_contract_checks,
-            ),
-            device,
-        )
+        checkpoint_rounds = int(payload["geometry_config"]["rounds"])
+        if checkpoint_rounds != int(args.rounds):
+            raise ValueError(
+                "eval checkpoint rounds do not match --rounds: "
+                f"{checkpoint_rounds} != {args.rounds}"
+            )
         with torch.no_grad():
-            logits = _forward_model(
+            local_logits = _forward_model(
                 model,
                 eval_batch,
-                model_input=str(payload["model_config"].get("model_input", "tanner-graph")),
+                model_input=str(payload["model_config"].get("model_input", "spacetime-factorized-conv")),
             )
-        failure_metrics = _failure_metrics(logits, eval_batch["gt_obs"], threshold=args.threshold)
-        binary_metrics = _binary_metrics(logits.detach(), eval_batch["gt_obs"], threshold=args.threshold)
+        logits = _distributed_concat(local_logits, context)
+        targets = _distributed_concat(eval_batch["gt_obs"], context)
+        failure_metrics = _failure_metrics(logits, targets, threshold=args.threshold)
+        binary_metrics = _binary_metrics(logits.detach(), targets, threshold=args.threshold)
         sweep = (
-            _threshold_sweep_metrics(logits, eval_batch["gt_obs"], thresholds=sweep_thresholds)
+            _threshold_sweep_metrics(logits, targets, thresholds=sweep_thresholds)
             if sweep_thresholds
             else None
         )
@@ -2324,9 +3111,23 @@ def run_evaluation(args: argparse.Namespace, training_artifact: dict[str, Any], 
             "threshold_sweep": sweep,
             "diagnostic_config": {
                 "rounds": int(payload["geometry_config"]["rounds"]),
-                "seed": args.seed + 7000 + int(checkpoint["epoch"]),
+                "seed": eval_batch_seed,
+                "cli_seed": int(args.seed),
+                "rank_sampler_seeds": tuple(
+                    int(args.seed + 35000 + rank * sampler_seed_stride)
+                    for rank in range(context.world_size)
+                ),
+                "rank_batch_seeds": tuple(
+                    int(eval_batch_seed + rank * sampler_seed_stride)
+                    for rank in range(context.world_size)
+                ),
+                "same_sample_checkpoint_comparison": True,
                 "physical_error_rate": args.physical_error_rate,
                 "device": str(device),
+                "ddp": bool(context.enabled),
+                "ddp_world_size": int(context.world_size),
+                "global_ler_samples": int(args.ler_samples),
+                "local_ler_samples": int(local_ler_samples),
                 "threshold_sweep_min": args.threshold_sweep_min,
                 "threshold_sweep_max": args.threshold_sweep_max,
                 "threshold_sweep_steps": args.threshold_sweep_steps,
@@ -2357,6 +3158,12 @@ def run_evaluation(args: argparse.Namespace, training_artifact: dict[str, Any], 
         "baseline_comparison_claim": False,
         "general_ler_claim": False,
         "sample_count_per_checkpoint": args.ler_samples,
+        "distributed": {
+            "enabled": bool(context.enabled),
+            "world_size": int(context.world_size),
+            "global_ler_samples": int(args.ler_samples),
+            "local_ler_samples": int(local_ler_samples),
+        },
         "threshold_sweep_enabled": bool(sweep_thresholds),
         "threshold_sweep_values": tuple(_round(value) for value in sweep_thresholds),
         "checkpoint_ler": rows,
@@ -2365,13 +3172,14 @@ def run_evaluation(args: argparse.Namespace, training_artifact: dict[str, Any], 
             "checkpoint_ler_csv": str(CHECKPOINT_LER_CSV_PATH),
         },
     }
-    _write_json(CHECKPOINT_LER_JSON_PATH, artifact)
-    _write_csv(
-        CHECKPOINT_LER_CSV_PATH,
-        rows,
-        CHECKPOINT_LER_CSV_COLUMNS,
-    )
-    progress(f"bb eval saved json={CHECKPOINT_LER_JSON_PATH} csv={CHECKPOINT_LER_CSV_PATH}")
+    if context.is_main:
+        _write_json(CHECKPOINT_LER_JSON_PATH, artifact)
+        _write_csv(
+            CHECKPOINT_LER_CSV_PATH,
+            rows,
+            CHECKPOINT_LER_CSV_COLUMNS,
+        )
+        progress(f"bb eval saved json={CHECKPOINT_LER_JSON_PATH} csv={CHECKPOINT_LER_CSV_PATH}")
     return artifact
 
 
@@ -2476,6 +3284,7 @@ def _make_eval_only_training_artifact(
     args: argparse.Namespace,
     *,
     progress: ProgressLogger,
+    write_artifacts: bool = True,
 ) -> dict[str, Any]:
     if not args.eval_checkpoints:
         raise ValueError("--eval-only requires at least one --eval-checkpoints path")
@@ -2530,27 +3339,87 @@ def _make_eval_only_training_artifact(
             "training_csv": str(TRAINING_CSV_PATH),
         },
     }
-    _write_json(TRAINING_JSON_PATH, artifact)
-    _write_csv(TRAINING_CSV_PATH, [], TRAINING_CSV_COLUMNS)
-    progress(f"bb eval-only training stub saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}")
+    if write_artifacts:
+        _write_json(TRAINING_JSON_PATH, artifact)
+        _write_csv(TRAINING_CSV_PATH, [], TRAINING_CSV_COLUMNS)
+        progress(
+            f"bb eval-only training stub saved json={TRAINING_JSON_PATH} csv={TRAINING_CSV_PATH}"
+        )
     return artifact
 
 
-def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
-    echo = not bool(args.quiet)
-    train_log = ProgressLogger(TRAINING_PROGRESS_LOG_PATH, echo=echo)
-    eval_log = ProgressLogger(EVALUATION_PROGRESS_LOG_PATH, echo=echo)
-    if args.generate_cache_only:
+def run_from_args(args: argparse.Namespace) -> dict[str, Any] | None:
+    distributed: DistributedContext | None = None
+    try:
+        distributed = _initialize_distributed(args)
+        echo = not bool(args.quiet) and distributed.is_main
+        train_log = ProgressLogger(TRAINING_PROGRESS_LOG_PATH, echo=echo)
+        eval_log = ProgressLogger(EVALUATION_PROGRESS_LOG_PATH, echo=echo)
+        if args.generate_cache_only:
+            if args.eval_only:
+                raise ValueError("--generate-cache-only cannot be combined with --eval-only")
+            cache_artifact = generate_sample_cache(args, progress=train_log)
+            train_log.save()
+            eval_log("bb eval skipped for sample cache generation")
+            eval_log.save()
+            summary = {
+                "schema_version": "bb_sample_cache_generation_summary_v0",
+                "sample_cache_path": cache_artifact["cache_path"],
+                "sample_cache_manifest_path": cache_artifact["manifest_path"],
+                "progress_log_paths": {
+                    "training": str(TRAINING_PROGRESS_LOG_PATH),
+                    "evaluation": str(EVALUATION_PROGRESS_LOG_PATH),
+                },
+                "claim_flags": {
+                    "paper_level_claim": False,
+                    "benchmark_claim": False,
+                    "baseline_comparison_claim": False,
+                    "general_ler_claim": False,
+                },
+            }
+            _write_json(SUMMARY_PATH, summary)
+            return summary
+        evaluation_artifact = None
         if args.eval_only:
-            raise ValueError("--generate-cache-only cannot be combined with --eval-only")
-        cache_artifact = generate_sample_cache(args, progress=train_log)
+            training_artifact = _make_eval_only_training_artifact(
+                args,
+                progress=train_log,
+                write_artifacts=distributed.is_main,
+            )
+            evaluation_artifact = run_evaluation(
+                args,
+                training_artifact,
+                progress=eval_log,
+                distributed=distributed,
+            )
+        else:
+            training_artifact = run_training(
+                args,
+                progress=train_log,
+                distributed=distributed,
+            )
+        if not distributed.is_main:
+            return None
         train_log.save()
-        eval_log("bb eval skipped for sample cache generation")
+        if not args.eval_only and not args.skip_evaluation:
+            evaluation_artifact = run_evaluation(
+                args,
+                training_artifact,
+                progress=eval_log,
+                distributed=distributed,
+            )
+        else:
+            if not args.eval_only:
+                eval_log("bb eval skipped")
         eval_log.save()
+        _write_report(training_artifact=training_artifact, evaluation_artifact=evaluation_artifact)
         summary = {
-            "schema_version": "bb_sample_cache_generation_summary_v0",
-            "sample_cache_path": cache_artifact["cache_path"],
-            "sample_cache_manifest_path": cache_artifact["manifest_path"],
+            "schema_version": "bb_training_diagnostic_run_v0",
+            "training_metrics_path": str(TRAINING_JSON_PATH),
+            "checkpoint_ler_path": None
+            if evaluation_artifact is None
+            else str(CHECKPOINT_LER_JSON_PATH),
+            "report_path": str(REPORT_PATH),
             "progress_log_paths": {
                 "training": str(TRAINING_PROGRESS_LOG_PATH),
                 "evaluation": str(EVALUATION_PROGRESS_LOG_PATH),
@@ -2562,53 +3431,24 @@ def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
                 "general_ler_claim": False,
             },
         }
+        summary["archive_paths"] = _archive_run_outputs(
+            args=args,
+            training_artifact=training_artifact,
+            evaluation_artifact=evaluation_artifact,
+            summary=summary,
+            train_log=train_log,
+            eval_log=eval_log,
+        )
         _write_json(SUMMARY_PATH, summary)
         return summary
-    if args.eval_only:
-        training_artifact = _make_eval_only_training_artifact(args, progress=train_log)
-    else:
-        training_artifact = run_training(args, progress=train_log)
-    train_log.save()
-    evaluation_artifact = None
-    if args.eval_only or not args.skip_evaluation:
-        evaluation_artifact = run_evaluation(args, training_artifact, progress=eval_log)
-    else:
-        eval_log("bb eval skipped")
-    eval_log.save()
-    _write_report(training_artifact=training_artifact, evaluation_artifact=evaluation_artifact)
-    summary = {
-        "schema_version": "bb_training_diagnostic_run_v0",
-        "training_metrics_path": str(TRAINING_JSON_PATH),
-        "checkpoint_ler_path": None
-        if evaluation_artifact is None
-        else str(CHECKPOINT_LER_JSON_PATH),
-        "report_path": str(REPORT_PATH),
-        "progress_log_paths": {
-            "training": str(TRAINING_PROGRESS_LOG_PATH),
-            "evaluation": str(EVALUATION_PROGRESS_LOG_PATH),
-        },
-        "claim_flags": {
-            "paper_level_claim": False,
-            "benchmark_claim": False,
-            "baseline_comparison_claim": False,
-            "general_ler_claim": False,
-        },
-    }
-    summary["archive_paths"] = _archive_run_outputs(
-        args=args,
-        training_artifact=training_artifact,
-        evaluation_artifact=evaluation_artifact,
-        summary=summary,
-        train_log=train_log,
-        eval_log=eval_log,
-    )
-    _write_json(SUMMARY_PATH, summary)
-    return summary
+    finally:
+        _destroy_distributed(distributed)
 
 
 def main() -> None:
     summary = run_from_args(_parse_args())
-    print(json.dumps(summary, indent=2, sort_keys=True))
+    if summary is not None:
+        print(json.dumps(summary, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

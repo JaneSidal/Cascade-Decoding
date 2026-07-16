@@ -34,15 +34,10 @@ OPTIONAL_CHECKPOINT_FIELDS = (
     "ep" + "och",
     "metric_snapshot",
     "benchmark_metadata",
+    "rng_state_dict",
 )
 
-_B40_REJECTED_OPTIONAL_FIELDS = (
-    "optimizer_state_dict",
-    "scheduler_state_dict",
-    "ema_model_state_dict",
-    "metric_snapshot",
-    "benchmark_metadata",
-)
+_B40_REJECTED_OPTIONAL_FIELDS = ("benchmark_metadata",)
 
 
 def _require_non_empty_string(payload: dict, field_name: str) -> None:

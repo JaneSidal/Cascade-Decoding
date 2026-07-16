@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 stim = ["stim"]
 torch = ["torch"]
+mup = ["mup"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

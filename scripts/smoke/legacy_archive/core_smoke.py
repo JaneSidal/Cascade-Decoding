@@ -31,10 +31,10 @@ def _check_imports() -> None:
     import cascade_decoding.metrics.logical_error_rate
     import cascade_decoding.models
     import cascade_decoding.models.cascade_surface
-    import cascade_decoding.models.embedding
-    import cascade_decoding.models.pooling
-    import cascade_decoding.models.scatter
-    import cascade_decoding.models.surface_conv
+    import cascade_decoding.models.surface.embedding
+    import cascade_decoding.models.surface.pooling
+    import cascade_decoding.models.surface.scatter
+    import cascade_decoding.models.surface.bottleneck
 
     assert cascade_decoding is not None
 
@@ -78,19 +78,19 @@ def _check_model_shape_helpers() -> None:
         CascadeSurfaceShapeConfig,
         cascade_surface_logits_shape,
     )
-    from cascade_decoding.models.embedding import (
+    from cascade_decoding.models.surface.embedding import (
         DetectorEmbeddingShapeConfig,
         detector_embedding_output_shape,
     )
-    from cascade_decoding.models.pooling import (
+    from cascade_decoding.models.surface.pooling import (
         LogicalSupportPoolingShapeConfig,
         logical_support_pooling_output_shape,
     )
-    from cascade_decoding.models.scatter import (
+    from cascade_decoding.models.surface.scatter import (
         CheckToDataScatterShapeConfig,
         check_to_data_scatter_output_shape,
     )
-    from cascade_decoding.models.surface_conv import (
+    from cascade_decoding.models.surface.bottleneck import (
         SurfaceConvShapeConfig,
         surface_conv_output_shape,
     )

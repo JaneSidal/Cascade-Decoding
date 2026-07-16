@@ -77,6 +77,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument("--threshold-sweep", type=float, nargs="*", default=None)
     parser.add_argument("--seed", type=int, default=1780)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--output-root", type=Path, default=CURRENT_ROOT)
     parser.add_argument("--skip-evaluation", action="store_true")
     parser.add_argument("--quiet", action="store_true", help="Save progress logs without printing progress lines.")
     return parser.parse_args()
@@ -148,6 +150,8 @@ def run_from_args(args: argparse.Namespace) -> dict[str, Any]:
         weight_decay=args.weight_decay,
         checkpoint_epochs=tuple(args.checkpoint_epochs),
         seed=args.seed,
+        device=args.device,
+        output_root=args.output_root,
     )
     training_artifact = run_observable_decoder_training(
         training_config,

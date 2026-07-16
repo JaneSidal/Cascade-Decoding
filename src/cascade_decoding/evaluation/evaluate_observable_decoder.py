@@ -13,7 +13,7 @@ import torch
 
 from cascade_decoding.checkpoints.torch_io import load_checkpoint_payload
 from cascade_decoding.geometry import MemoryBasis, make_rotated_surface_code_geometry
-from cascade_decoding.models.cascade_surface_decoder import (
+from cascade_decoding.models.surface.cascade_surface_decoder import (
     CascadeSurfaceDecoder,
     CascadeSurfaceDecoderConfig,
 )
@@ -71,6 +71,7 @@ def _load_model_from_checkpoint(checkpoint_path: Path) -> tuple[dict[str, Any], 
             hidden_dim=int(model_config["hidden_dim"]),
             num_conv_layers=int(model_config["num_conv_layers"]),
             conv_kernel_size=int(model_config.get("conv_kernel_size", 3)),
+            bottleneck_ratio=int(model_config.get("bottleneck_ratio", 4)),
             temporal_aggregation=str(model_config.get("temporal_aggregation", "last")),
         ),
     )

@@ -3,19 +3,19 @@
 from dataclasses import dataclass
 
 from cascade_decoding.geometry.types import SurfaceCodeGeometry
-from cascade_decoding.models.embedding import (
+from cascade_decoding.models.surface.embedding import (
     DetectorEmbeddingShapeConfig,
     detector_embedding_output_shape,
 )
-from cascade_decoding.models.pooling import (
+from cascade_decoding.models.surface.pooling import (
     LogicalSupportPoolingShapeConfig,
     logical_support_pooling_output_shape,
 )
-from cascade_decoding.models.scatter import (
+from cascade_decoding.models.surface.scatter import (
     CheckToDataScatterShapeConfig,
     check_to_data_scatter_output_shape,
 )
-from cascade_decoding.models.surface_conv import (
+from cascade_decoding.models.surface.bottleneck import (
     SurfaceConvShapeConfig,
     surface_conv_output_shape,
 )
